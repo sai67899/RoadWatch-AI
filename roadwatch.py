@@ -1,0 +1,171 @@
+"""Offline road-user detection, tracking and telemetry."""
+import argparse
+import hashlib
+import json
+import time
+import urllib.request
+from pathlib import Path
+
+import cv2 as cv
+import numpy as np
+
+ASSETS = {
+    "model.onnx": ("https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/object_detection_yolox/object_detection_yolox_2022nov.onnx",
+                   "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063"),
+    "street.mp4": ("https://raw.githubusercontent.com/intel-iot-devkit/sample-videos/master/person-bicycle-car-detection.mp4",
+                   "452b11b7e0efbd019f1d9570d0c790e90416ad4ad29eec6003872d08443140ef")
+}
+LABELS = {0:"person", 1:"bicycle", 2:"car", 3:"motorcycle", 5:"bus", 7:"truck"}
+
+
+def asset(name):
+    path = Path("cache") / name
+    path.parent.mkdir(exist_ok=True)
+    url, digest = ASSETS[name]
+    if not path.exists():
+        print("Downloading", name, flush=True)
+        with urllib.request.urlopen(url, timeout=120) as response:
+            data = response.read()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError("Unexpected download. Check upstream version.")
+        path.write_bytes(data)
+    if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        raise ValueError(f"Invalid {path}. Remove and rerun.")
+    return str(path)
+
+
+class Detector:
+    def __init__(self, threshold):
+        self.net = cv.dnn.readNetFromONNX(asset("model.onnx"))
+        self.threshold = threshold
+        grids, strides = [], []
+        for stride in (8, 16, 32):
+            size = 640 // stride
+            y, x = np.indices((size, size))
+            grids.append(np.stack((x, y), -1).reshape(-1, 2))
+            strides.append(np.full((size * size, 1), stride))
+        self.grid = np.vstack(grids)
+        self.stride = np.vstack(strides)
+
+    def detect(self, frame):
+        h, w = frame.shape[:2]
+        scale = 640 / max(h, w)
+        padded = np.full((640, 640, 3), 114, np.uint8)
+        resized = cv.resize(frame, (round(w*scale), round(h*scale)))
+        padded[:resized.shape[0], :resized.shape[1]] = resized
+        self.net.setInput(cv.dnn.blobFromImage(padded, swapRB=True))
+        raw = self.net.forward()[0]
+        classes = raw[:, 5:].argmax(1)
+        scores = raw[:, 4] * raw[:, 5:].max(1)
+        # Decode YOLOX grid offsets to source-image pixel coordinates.
+        centers = (raw[:, :2] + self.grid) * self.stride / scale
+        sizes = np.exp(raw[:, 2:4]) * self.stride / scale
+        boxes = np.column_stack((centers - sizes/2, sizes)).round().astype(int)
+        results = []
+        for category, label in LABELS.items():
+            ids = np.where((classes == category) & (scores > self.threshold))[0]
+            if not len(ids):
+                continue
+            keep = cv.dnn.NMSBoxes(boxes[ids].tolist(), scores[ids].tolist(),
+                                   self.threshold, 0.45)
+            for i in ids[np.asarray(keep, dtype=int).ravel()]:
+                x, y, bw, bh = boxes[i].tolist()
+                box = [max(x,0), max(y,0), min(x+bw,w), min(y+bh,h)]
+                if box[2] > box[0] and box[3] > box[1]:
+                    results.append((label, round(float(scores[i]), 4), box))
+        return sorted(results, key=lambda d: -d[1])
+
+
+def iou(a, b):
+    def area(box):
+        return max(0, box[2]-box[0]) * max(0, box[3]-box[1])
+    overlap = area([max(a[0],b[0]), max(a[1],b[1]), min(a[2],b[2]), min(a[3],b[3])])
+    return overlap / max(1, area(a)+area(b)-overlap)
+
+
+class Tracker:
+    def __init__(self):
+        self.active = {}
+        self.count = 0
+
+    def update(self, frame, detections):
+        self.active = {k:v for k,v in self.active.items() if frame-v[2] <= 4}
+        available = set(self.active)
+        rows = []
+        for label, score, box in detections:
+            candidates = [(iou(box, self.active[k][1]), k) for k in available
+                          if self.active[k][0] == label]
+            overlap, key = max(candidates, default=(0, 0))
+            if overlap >= .25:
+                available.remove(key)
+                gap = frame - self.active[key][2] - 1
+                event = "reacquired" if gap else "tracked"
+            else:
+                self.count += 1
+                key, gap, event = self.count, 0, "new"
+            self.active[key] = (label, box, frame)
+            rows.append(dict(track=key, label=label, score=score, box=box,
+                             event=event, gap_frames=gap))
+        return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("video", nargs="?")
+    parser.add_argument("--frames", type=int, default=0, help="0 processes full clip")
+    parser.add_argument("--threshold", type=float, default=.35)
+    parser.add_argument("--out", default="runs/demo")
+    args = parser.parse_args()
+    if not 0 < args.threshold < 1 or args.frames < 0:
+        parser.error("Use threshold between 0 and 1 and nonnegative frame limit")
+    cv.setNumThreads(4)
+    cap = cv.VideoCapture(args.video or asset("street.mp4"))
+    ok, frame = cap.read()
+    if not ok:
+        parser.error("Cannot decode input video")
+    detector, tracker = Detector(args.threshold), Tracker()
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    h, w = frame.shape[:2]
+    fps = cap.get(cv.CAP_PROP_FPS) or 30
+    writer = cv.VideoWriter(str(out/"review.mp4"), cv.VideoWriter_fourcc(*"mp4v"), fps, (w,h+54))
+    if not writer.isOpened():
+        raise RuntimeError("MP4 writer unavailable")
+    timings, counts, gaps = [], {}, 0
+    with (out/"events.jsonl").open("w") as log:
+        while ok and (not args.frames or len(timings) < args.frames):
+            n = len(timings)
+            start = time.perf_counter()
+            rows = tracker.update(n, detector.detect(frame))
+            ms = round((time.perf_counter()-start)*1000, 2)
+            timings.append(ms)
+            for row in rows:
+                label = row["label"]
+                counts[label] = counts.get(label, 0)+1
+                gaps += int(row["event"] == "reacquired")
+                x,y,r,b = row["box"]
+                color = (139,235,63) if label == "person" else (36,200,255)
+                cv.rectangle(frame, (x,y), (r,b), color, 2)
+                title = f"{label} #{row['track']}  {row['score']:.0%}"
+                left, top = max(0,min(x,w-175)), max(23,y)
+                cv.rectangle(frame,(left,top-23),(left+174,top),color,-1)
+                cv.putText(frame,title,(left+5,top-6),0,.5,(19,24,31),1,cv.LINE_AA)
+            log.write(json.dumps(dict(frame=n,seconds=round(n/fps,3),latency_ms=ms,
+                                      objects=len(rows),detections=rows))+"\n")
+            canvas = cv.copyMakeBorder(frame,54,0,0,0,cv.BORDER_CONSTANT,value=(40,29,19))
+            cv.putText(canvas,"ROADWATCH", (16,35),0,.72,(149,245,83),2,cv.LINE_AA)
+            cv.putText(canvas,f"{n/fps:06.2f}s     FRAME {n:04}     OBJECTS {len(rows)}",
+                       (190,34),0,.56,(246,246,246),1,cv.LINE_AA)
+            writer.write(canvas)
+            ok, frame = cap.read()
+    writer.release()
+    cap.release()
+    summary = dict(frames=len(timings), threshold=args.threshold, tracks=tracker.count,
+                   detections_by_class=counts, reacquisitions=gaps,
+                   p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
+    (out/"summary.json").write_text(json.dumps(summary,indent=2))
+    print(summary)
+
+
+if __name__ == "__main__":
+    main()

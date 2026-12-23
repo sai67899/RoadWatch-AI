@@ -1,0 +1,60 @@
+# RoadWatch | Seeing where a detector loses track
+
+An offline computer vision portfolio project by Sai Uppala. How often does a road user disappear from detections and get linked back to the same track? Watch the [annotated example](RoadWatch-demo.mp4) and compare frame IDs with the telemetry.
+
+## Run on a Mac or Linux machine
+
+Use Python 3.12. Clone this repository and run:
+
+```sh
+git clone https://github.com/sai67899/RoadWatch-AI.git
+cd RoadWatch-AI
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m unittest -v
+python roadwatch.py --frames 200
+open runs/demo/review.mp4
+```
+
+The last command is for macOS. First run downloads about 41 MB of public assets to cache/ and checks SHA-256 hashes. No API key or GPU required. Video processing is local and may be slower than playback. To use your own authorized footage:
+
+```sh
+python roadwatch.py "/path/to/traffic.mp4" --out runs/mine
+```
+
+Each run replaces the files in its output directory. Use a new directory to compare experiments. Input should be constant frame rate. Audio is omitted.
+
+## What happens
+
+1. OpenCV DNN runs pretrained [YOLOX from OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/object_detection_yolox) at 640 × 640. The program decodes the outputs, filters by objectness × class score, and removes overlapping duplicates within each class. Labels cover people, bicycles, cars, motorcycles, buses and trucks.
+2. A simple tracker assigns each detection to the best available same-class box with intersection over union of at least 0.25. Tracks survive up to three missing frames. A return after a short gap is flagged for review.
+3. review.mp4 shows predicted boxes, track IDs and scores. events.jsonl contains one record per frame including empty frames, source time in seconds, processing latency and pixel boxes [left, top, right, bottom]. summary.json aggregates detections and timing. Latency excludes video decoding, rendering and writing.
+
+## Splunk investigation
+
+Import events.jsonl as line-delimited JSON in a test index. Replace the index name below. Use a separate source per run. This query finds possible tracking interruptions:
+
+```spl
+index=roadwatch sourcetype=_json
+| spath path=detections{} output=detection
+| mvexpand detection
+| spath input=detection
+| search event=reacquired
+| table source frame seconds label track gap_frames score
+| sort 0 source frame
+```
+
+## Experiment
+
+Run the same 200 frames with --threshold 0.65 --out runs/strict. Compare the number of tracks and gaps. Review each change against the source video. A stricter threshold can suppress both false positives and real objects. For an accuracy study, annotate held-out frames and measure precision and recall at a fixed overlap threshold. The sample has no ground truth supplied here.
+
+## Limits and credits
+
+This is a perception and monitoring prototype. It performs no distance estimation, hazard prediction, braking or steering. IDs may switch after occlusion or rapid motion. A gap can reflect a real obstruction or a tracker error. Counts across frames repeat objects. Do not use for driving decisions.
+
+Model weights are downloaded separately. See [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) for the original research and training code. Source video: Intel IoT DevKit [person-bicycle-car-detection.mp4](https://github.com/intel-iot-devkit/sample-videos), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Demo changes include trimming, muting, detection overlays and transcoding. Keep these credits with the video.
+
+## Reproduced finding
+
+In the included 200-frame run, see example/events.jsonl at frames 29–31. Person track 1 scores 0.8534, disappears for one frame at 2.500 seconds, then returns at 0.8666. The tracker preserves the ID and records one reacquisition. The run produced 69 person detections and 12 car detections across frames. This illustrates a monitoring signal, not an accuracy benchmark. Splunk query provided for local testing.

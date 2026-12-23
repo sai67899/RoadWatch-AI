@@ -1,0 +1,200 @@
+{"frame": 0, "seconds": 0.0, "latency_ms": 623.59, "objects": 0, "detections": []}
+{"frame": 1, "seconds": 0.083, "latency_ms": 233.29, "objects": 0, "detections": []}
+{"frame": 2, "seconds": 0.167, "latency_ms": 234.62, "objects": 0, "detections": []}
+{"frame": 3, "seconds": 0.25, "latency_ms": 264.63, "objects": 0, "detections": []}
+{"frame": 4, "seconds": 0.333, "latency_ms": 296.02, "objects": 0, "detections": []}
+{"frame": 5, "seconds": 0.417, "latency_ms": 335.18, "objects": 0, "detections": []}
+{"frame": 6, "seconds": 0.5, "latency_ms": 412.74, "objects": 0, "detections": []}
+{"frame": 7, "seconds": 0.583, "latency_ms": 607.68, "objects": 0, "detections": []}
+{"frame": 8, "seconds": 0.667, "latency_ms": 594.75, "objects": 0, "detections": []}
+{"frame": 9, "seconds": 0.75, "latency_ms": 336.12, "objects": 0, "detections": []}
+{"frame": 10, "seconds": 0.833, "latency_ms": 404.07, "objects": 0, "detections": []}
+{"frame": 11, "seconds": 0.917, "latency_ms": 265.93, "objects": 0, "detections": []}
+{"frame": 12, "seconds": 1.0, "latency_ms": 288.22, "objects": 0, "detections": []}
+{"frame": 13, "seconds": 1.083, "latency_ms": 269.16, "objects": 0, "detections": []}
+{"frame": 14, "seconds": 1.167, "latency_ms": 289.8, "objects": 0, "detections": []}
+{"frame": 15, "seconds": 1.25, "latency_ms": 417.77, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.7052, "box": [520, 399, 571, 432], "event": "new", "gap_frames": 0}]}
+{"frame": 16, "seconds": 1.333, "latency_ms": 441.02, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8645, "box": [515, 389, 571, 432], "event": "tracked", "gap_frames": 0}]}
+{"frame": 17, "seconds": 1.417, "latency_ms": 365.25, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8871, "box": [516, 381, 571, 432], "event": "tracked", "gap_frames": 0}]}
+{"frame": 18, "seconds": 1.5, "latency_ms": 350.99, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.7411, "box": [518, 374, 571, 432], "event": "tracked", "gap_frames": 0}]}
+{"frame": 19, "seconds": 1.583, "latency_ms": 401.26, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8024, "box": [521, 367, 572, 432], "event": "tracked", "gap_frames": 0}]}
+{"frame": 20, "seconds": 1.667, "latency_ms": 386.18, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8375, "box": [524, 356, 574, 431], "event": "tracked", "gap_frames": 0}]}
+{"frame": 21, "seconds": 1.75, "latency_ms": 294.1, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8421, "box": [524, 347, 575, 432], "event": "tracked", "gap_frames": 0}]}
+{"frame": 22, "seconds": 1.833, "latency_ms": 240.41, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8813, "box": [523, 338, 577, 432], "event": "tracked", "gap_frames": 0}]}
+{"frame": 23, "seconds": 1.917, "latency_ms": 275.85, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.9045, "box": [523, 332, 578, 432], "event": "tracked", "gap_frames": 0}]}
+{"frame": 24, "seconds": 2.0, "latency_ms": 268.66, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.9041, "box": [521, 324, 579, 432], "event": "tracked", "gap_frames": 0}]}
+{"frame": 25, "seconds": 2.083, "latency_ms": 303.36, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.9169, "box": [520, 318, 580, 432], "event": "tracked", "gap_frames": 0}]}
+{"frame": 26, "seconds": 2.167, "latency_ms": 283.78, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8995, "box": [522, 311, 581, 425], "event": "tracked", "gap_frames": 0}]}
+{"frame": 27, "seconds": 2.25, "latency_ms": 268.68, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8764, "box": [529, 302, 581, 402], "event": "tracked", "gap_frames": 0}]}
+{"frame": 28, "seconds": 2.333, "latency_ms": 256.3, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8967, "box": [533, 296, 581, 390], "event": "tracked", "gap_frames": 0}]}
+{"frame": 29, "seconds": 2.417, "latency_ms": 305.53, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8534, "box": [535, 289, 582, 391], "event": "tracked", "gap_frames": 0}]}
+{"frame": 30, "seconds": 2.5, "latency_ms": 285.88, "objects": 0, "detections": []}
+{"frame": 31, "seconds": 2.583, "latency_ms": 249.47, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8666, "box": [536, 279, 586, 387], "event": "reacquired", "gap_frames": 1}]}
+{"frame": 32, "seconds": 2.667, "latency_ms": 349.34, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8833, "box": [537, 273, 588, 377], "event": "tracked", "gap_frames": 0}]}
+{"frame": 33, "seconds": 2.75, "latency_ms": 383.18, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8633, "box": [543, 266, 591, 358], "event": "tracked", "gap_frames": 0}]}
+{"frame": 34, "seconds": 2.833, "latency_ms": 372.51, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8104, "box": [545, 259, 592, 356], "event": "tracked", "gap_frames": 0}]}
+{"frame": 35, "seconds": 2.917, "latency_ms": 313.44, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8985, "box": [545, 256, 595, 356], "event": "tracked", "gap_frames": 0}]}
+{"frame": 36, "seconds": 3.0, "latency_ms": 295.1, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.9063, "box": [544, 251, 596, 354], "event": "tracked", "gap_frames": 0}]}
+{"frame": 37, "seconds": 3.083, "latency_ms": 309.33, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8863, "box": [544, 245, 598, 352], "event": "tracked", "gap_frames": 0}]}
+{"frame": 38, "seconds": 3.167, "latency_ms": 246.46, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8859, "box": [551, 240, 599, 339], "event": "tracked", "gap_frames": 0}]}
+{"frame": 39, "seconds": 3.25, "latency_ms": 280.91, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.89, "box": [557, 235, 603, 326], "event": "tracked", "gap_frames": 0}]}
+{"frame": 40, "seconds": 3.333, "latency_ms": 251.19, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8867, "box": [557, 231, 605, 320], "event": "tracked", "gap_frames": 0}]}
+{"frame": 41, "seconds": 3.417, "latency_ms": 236.84, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8833, "box": [556, 226, 608, 322], "event": "tracked", "gap_frames": 0}]}
+{"frame": 42, "seconds": 3.5, "latency_ms": 245.69, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8886, "box": [558, 223, 612, 321], "event": "tracked", "gap_frames": 0}]}
+{"frame": 43, "seconds": 3.583, "latency_ms": 255.63, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.9095, "box": [562, 220, 616, 317], "event": "tracked", "gap_frames": 0}]}
+{"frame": 44, "seconds": 3.667, "latency_ms": 264.14, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8984, "box": [567, 215, 620, 303], "event": "tracked", "gap_frames": 0}]}
+{"frame": 45, "seconds": 3.75, "latency_ms": 256.09, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8667, "box": [579, 211, 626, 298], "event": "tracked", "gap_frames": 0}]}
+{"frame": 46, "seconds": 3.833, "latency_ms": 239.08, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8779, "box": [586, 205, 631, 298], "event": "tracked", "gap_frames": 0}]}
+{"frame": 47, "seconds": 3.917, "latency_ms": 264.64, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8907, "box": [585, 202, 636, 298], "event": "tracked", "gap_frames": 0}]}
+{"frame": 48, "seconds": 4.0, "latency_ms": 243.12, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.9125, "box": [586, 200, 640, 297], "event": "tracked", "gap_frames": 0}]}
+{"frame": 49, "seconds": 4.083, "latency_ms": 247.96, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.897, "box": [591, 197, 644, 296], "event": "tracked", "gap_frames": 0}]}
+{"frame": 50, "seconds": 4.167, "latency_ms": 244.18, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8139, "box": [601, 193, 645, 286], "event": "tracked", "gap_frames": 0}]}
+{"frame": 51, "seconds": 4.25, "latency_ms": 239.81, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.7701, "box": [607, 188, 649, 277], "event": "tracked", "gap_frames": 0}]}
+{"frame": 52, "seconds": 4.333, "latency_ms": 241.99, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.899, "box": [608, 184, 653, 271], "event": "tracked", "gap_frames": 0}]}
+{"frame": 53, "seconds": 4.417, "latency_ms": 225.21, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.9172, "box": [607, 182, 656, 271], "event": "tracked", "gap_frames": 0}]}
+{"frame": 54, "seconds": 4.5, "latency_ms": 229.47, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8986, "box": [607, 180, 661, 271], "event": "tracked", "gap_frames": 0}]}
+{"frame": 55, "seconds": 4.583, "latency_ms": 249.51, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.878, "box": [610, 177, 668, 267], "event": "tracked", "gap_frames": 0}]}
+{"frame": 56, "seconds": 4.667, "latency_ms": 288.42, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8898, "box": [621, 173, 672, 258], "event": "tracked", "gap_frames": 0}]}
+{"frame": 57, "seconds": 4.75, "latency_ms": 241.56, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8944, "box": [632, 167, 678, 256], "event": "tracked", "gap_frames": 0}]}
+{"frame": 58, "seconds": 4.833, "latency_ms": 250.64, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8962, "box": [640, 164, 685, 256], "event": "tracked", "gap_frames": 0}]}
+{"frame": 59, "seconds": 4.917, "latency_ms": 639.06, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.898, "box": [640, 164, 690, 255], "event": "tracked", "gap_frames": 0}]}
+{"frame": 60, "seconds": 5.0, "latency_ms": 276.72, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.9121, "box": [641, 162, 693, 254], "event": "tracked", "gap_frames": 0}]}
+{"frame": 61, "seconds": 5.083, "latency_ms": 290.58, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8953, "box": [646, 160, 696, 253], "event": "tracked", "gap_frames": 0}]}
+{"frame": 62, "seconds": 5.167, "latency_ms": 279.49, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8136, "box": [659, 156, 699, 247], "event": "tracked", "gap_frames": 0}]}
+{"frame": 63, "seconds": 5.25, "latency_ms": 301.54, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8782, "box": [663, 152, 703, 239], "event": "tracked", "gap_frames": 0}]}
+{"frame": 64, "seconds": 5.333, "latency_ms": 275.57, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8745, "box": [664, 151, 707, 233], "event": "tracked", "gap_frames": 0}]}
+{"frame": 65, "seconds": 5.417, "latency_ms": 251.02, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8879, "box": [662, 148, 712, 234], "event": "tracked", "gap_frames": 0}]}
+{"frame": 66, "seconds": 5.5, "latency_ms": 241.05, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8967, "box": [663, 145, 717, 232], "event": "tracked", "gap_frames": 0}]}
+{"frame": 67, "seconds": 5.583, "latency_ms": 239.6, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.9014, "box": [668, 143, 721, 230], "event": "tracked", "gap_frames": 0}]}
+{"frame": 68, "seconds": 5.667, "latency_ms": 284.86, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8823, "box": [678, 142, 726, 223], "event": "tracked", "gap_frames": 0}]}
+{"frame": 69, "seconds": 5.75, "latency_ms": 260.82, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8747, "box": [687, 138, 731, 222], "event": "tracked", "gap_frames": 0}]}
+{"frame": 70, "seconds": 5.833, "latency_ms": 247.4, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.7893, "box": [694, 135, 737, 221], "event": "tracked", "gap_frames": 0}]}
+{"frame": 71, "seconds": 5.917, "latency_ms": 235.99, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.7988, "box": [694, 134, 742, 221], "event": "tracked", "gap_frames": 0}]}
+{"frame": 72, "seconds": 6.0, "latency_ms": 244.54, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8259, "box": [695, 132, 748, 221], "event": "tracked", "gap_frames": 0}]}
+{"frame": 73, "seconds": 6.083, "latency_ms": 248.1, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8482, "box": [701, 129, 750, 219], "event": "tracked", "gap_frames": 0}]}
+{"frame": 74, "seconds": 6.167, "latency_ms": 253.95, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8272, "box": [708, 126, 753, 211], "event": "tracked", "gap_frames": 0}]}
+{"frame": 75, "seconds": 6.25, "latency_ms": 233.52, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.7959, "box": [711, 122, 756, 207], "event": "tracked", "gap_frames": 0}]}
+{"frame": 76, "seconds": 6.333, "latency_ms": 230.15, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8498, "box": [715, 125, 758, 203], "event": "tracked", "gap_frames": 0}]}
+{"frame": 77, "seconds": 6.417, "latency_ms": 270.01, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.7878, "box": [710, 107, 765, 202], "event": "tracked", "gap_frames": 0}]}
+{"frame": 78, "seconds": 6.5, "latency_ms": 296.91, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8499, "box": [713, 106, 767, 200], "event": "tracked", "gap_frames": 0}]}
+{"frame": 79, "seconds": 6.583, "latency_ms": 772.72, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.7652, "box": [719, 106, 767, 197], "event": "tracked", "gap_frames": 0}]}
+{"frame": 80, "seconds": 6.667, "latency_ms": 731.3, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.8646, "box": [729, 105, 768, 194], "event": "tracked", "gap_frames": 0}]}
+{"frame": 81, "seconds": 6.75, "latency_ms": 894.92, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.835, "box": [737, 103, 768, 193], "event": "tracked", "gap_frames": 0}]}
+{"frame": 82, "seconds": 6.833, "latency_ms": 353.93, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.6829, "box": [742, 103, 768, 194], "event": "tracked", "gap_frames": 0}]}
+{"frame": 83, "seconds": 6.917, "latency_ms": 377.18, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.7244, "box": [742, 102, 768, 193], "event": "tracked", "gap_frames": 0}]}
+{"frame": 84, "seconds": 7.0, "latency_ms": 381.03, "objects": 1, "detections": [{"track": 1, "label": "person", "score": 0.5841, "box": [744, 107, 768, 193], "event": "tracked", "gap_frames": 0}]}
+{"frame": 85, "seconds": 7.083, "latency_ms": 396.65, "objects": 0, "detections": []}
+{"frame": 86, "seconds": 7.167, "latency_ms": 681.75, "objects": 0, "detections": []}
+{"frame": 87, "seconds": 7.25, "latency_ms": 736.1, "objects": 0, "detections": []}
+{"frame": 88, "seconds": 7.333, "latency_ms": 574.77, "objects": 0, "detections": []}
+{"frame": 89, "seconds": 7.417, "latency_ms": 592.19, "objects": 0, "detections": []}
+{"frame": 90, "seconds": 7.5, "latency_ms": 363.22, "objects": 0, "detections": []}
+{"frame": 91, "seconds": 7.583, "latency_ms": 487.26, "objects": 0, "detections": []}
+{"frame": 92, "seconds": 7.667, "latency_ms": 347.34, "objects": 0, "detections": []}
+{"frame": 93, "seconds": 7.75, "latency_ms": 523.9, "objects": 0, "detections": []}
+{"frame": 94, "seconds": 7.833, "latency_ms": 264.69, "objects": 0, "detections": []}
+{"frame": 95, "seconds": 7.917, "latency_ms": 238.59, "objects": 0, "detections": []}
+{"frame": 96, "seconds": 8.0, "latency_ms": 230.32, "objects": 0, "detections": []}
+{"frame": 97, "seconds": 8.083, "latency_ms": 280.82, "objects": 0, "detections": []}
+{"frame": 98, "seconds": 8.167, "latency_ms": 255.56, "objects": 0, "detections": []}
+{"frame": 99, "seconds": 8.25, "latency_ms": 258.24, "objects": 0, "detections": []}
+{"frame": 100, "seconds": 8.333, "latency_ms": 219.11, "objects": 0, "detections": []}
+{"frame": 101, "seconds": 8.417, "latency_ms": 219.98, "objects": 0, "detections": []}
+{"frame": 102, "seconds": 8.5, "latency_ms": 229.17, "objects": 0, "detections": []}
+{"frame": 103, "seconds": 8.583, "latency_ms": 219.7, "objects": 0, "detections": []}
+{"frame": 104, "seconds": 8.667, "latency_ms": 219.8, "objects": 0, "detections": []}
+{"frame": 105, "seconds": 8.75, "latency_ms": 260.22, "objects": 0, "detections": []}
+{"frame": 106, "seconds": 8.833, "latency_ms": 230.51, "objects": 0, "detections": []}
+{"frame": 107, "seconds": 8.917, "latency_ms": 248.12, "objects": 0, "detections": []}
+{"frame": 108, "seconds": 9.0, "latency_ms": 233.62, "objects": 0, "detections": []}
+{"frame": 109, "seconds": 9.083, "latency_ms": 242.42, "objects": 0, "detections": []}
+{"frame": 110, "seconds": 9.167, "latency_ms": 233.78, "objects": 0, "detections": []}
+{"frame": 111, "seconds": 9.25, "latency_ms": 248.07, "objects": 0, "detections": []}
+{"frame": 112, "seconds": 9.333, "latency_ms": 246.5, "objects": 0, "detections": []}
+{"frame": 113, "seconds": 9.417, "latency_ms": 241.04, "objects": 0, "detections": []}
+{"frame": 114, "seconds": 9.5, "latency_ms": 279.51, "objects": 0, "detections": []}
+{"frame": 115, "seconds": 9.583, "latency_ms": 249.97, "objects": 0, "detections": []}
+{"frame": 116, "seconds": 9.667, "latency_ms": 239.19, "objects": 0, "detections": []}
+{"frame": 117, "seconds": 9.75, "latency_ms": 227.14, "objects": 0, "detections": []}
+{"frame": 118, "seconds": 9.833, "latency_ms": 225.13, "objects": 0, "detections": []}
+{"frame": 119, "seconds": 9.917, "latency_ms": 237.81, "objects": 0, "detections": []}
+{"frame": 120, "seconds": 10.0, "latency_ms": 220.74, "objects": 0, "detections": []}
+{"frame": 121, "seconds": 10.083, "latency_ms": 224.95, "objects": 0, "detections": []}
+{"frame": 122, "seconds": 10.167, "latency_ms": 220.73, "objects": 0, "detections": []}
+{"frame": 123, "seconds": 10.25, "latency_ms": 224.57, "objects": 0, "detections": []}
+{"frame": 124, "seconds": 10.333, "latency_ms": 219.77, "objects": 0, "detections": []}
+{"frame": 125, "seconds": 10.417, "latency_ms": 217.84, "objects": 0, "detections": []}
+{"frame": 126, "seconds": 10.5, "latency_ms": 217.41, "objects": 0, "detections": []}
+{"frame": 127, "seconds": 10.583, "latency_ms": 239.41, "objects": 0, "detections": []}
+{"frame": 128, "seconds": 10.667, "latency_ms": 226.18, "objects": 0, "detections": []}
+{"frame": 129, "seconds": 10.75, "latency_ms": 221.27, "objects": 0, "detections": []}
+{"frame": 130, "seconds": 10.833, "latency_ms": 218.45, "objects": 0, "detections": []}
+{"frame": 131, "seconds": 10.917, "latency_ms": 218.84, "objects": 0, "detections": []}
+{"frame": 132, "seconds": 11.0, "latency_ms": 222.46, "objects": 0, "detections": []}
+{"frame": 133, "seconds": 11.083, "latency_ms": 219.93, "objects": 0, "detections": []}
+{"frame": 134, "seconds": 11.167, "latency_ms": 225.14, "objects": 0, "detections": []}
+{"frame": 135, "seconds": 11.25, "latency_ms": 219.97, "objects": 0, "detections": []}
+{"frame": 136, "seconds": 11.333, "latency_ms": 220.21, "objects": 0, "detections": []}
+{"frame": 137, "seconds": 11.417, "latency_ms": 234.85, "objects": 0, "detections": []}
+{"frame": 138, "seconds": 11.5, "latency_ms": 226.58, "objects": 0, "detections": []}
+{"frame": 139, "seconds": 11.583, "latency_ms": 221.46, "objects": 0, "detections": []}
+{"frame": 140, "seconds": 11.667, "latency_ms": 222.36, "objects": 0, "detections": []}
+{"frame": 141, "seconds": 11.75, "latency_ms": 228.69, "objects": 0, "detections": []}
+{"frame": 142, "seconds": 11.833, "latency_ms": 219.71, "objects": 0, "detections": []}
+{"frame": 143, "seconds": 11.917, "latency_ms": 222.3, "objects": 0, "detections": []}
+{"frame": 144, "seconds": 12.0, "latency_ms": 223.53, "objects": 0, "detections": []}
+{"frame": 145, "seconds": 12.083, "latency_ms": 220.53, "objects": 0, "detections": []}
+{"frame": 146, "seconds": 12.167, "latency_ms": 225.4, "objects": 0, "detections": []}
+{"frame": 147, "seconds": 12.25, "latency_ms": 236.74, "objects": 0, "detections": []}
+{"frame": 148, "seconds": 12.333, "latency_ms": 220.31, "objects": 0, "detections": []}
+{"frame": 149, "seconds": 12.417, "latency_ms": 232.09, "objects": 0, "detections": []}
+{"frame": 150, "seconds": 12.5, "latency_ms": 225.1, "objects": 0, "detections": []}
+{"frame": 151, "seconds": 12.583, "latency_ms": 217.1, "objects": 0, "detections": []}
+{"frame": 152, "seconds": 12.667, "latency_ms": 228.09, "objects": 0, "detections": []}
+{"frame": 153, "seconds": 12.75, "latency_ms": 234.42, "objects": 0, "detections": []}
+{"frame": 154, "seconds": 12.833, "latency_ms": 217.91, "objects": 0, "detections": []}
+{"frame": 155, "seconds": 12.917, "latency_ms": 238.21, "objects": 0, "detections": []}
+{"frame": 156, "seconds": 13.0, "latency_ms": 222.53, "objects": 0, "detections": []}
+{"frame": 157, "seconds": 13.083, "latency_ms": 236.0, "objects": 0, "detections": []}
+{"frame": 158, "seconds": 13.167, "latency_ms": 224.65, "objects": 0, "detections": []}
+{"frame": 159, "seconds": 13.25, "latency_ms": 218.72, "objects": 0, "detections": []}
+{"frame": 160, "seconds": 13.333, "latency_ms": 217.72, "objects": 0, "detections": []}
+{"frame": 161, "seconds": 13.417, "latency_ms": 216.37, "objects": 0, "detections": []}
+{"frame": 162, "seconds": 13.5, "latency_ms": 228.87, "objects": 0, "detections": []}
+{"frame": 163, "seconds": 13.583, "latency_ms": 218.96, "objects": 0, "detections": []}
+{"frame": 164, "seconds": 13.667, "latency_ms": 220.73, "objects": 0, "detections": []}
+{"frame": 165, "seconds": 13.75, "latency_ms": 221.24, "objects": 0, "detections": []}
+{"frame": 166, "seconds": 13.833, "latency_ms": 239.6, "objects": 0, "detections": []}
+{"frame": 167, "seconds": 13.917, "latency_ms": 270.72, "objects": 0, "detections": []}
+{"frame": 168, "seconds": 14.0, "latency_ms": 300.55, "objects": 0, "detections": []}
+{"frame": 169, "seconds": 14.083, "latency_ms": 265.99, "objects": 0, "detections": []}
+{"frame": 170, "seconds": 14.167, "latency_ms": 330.27, "objects": 0, "detections": []}
+{"frame": 171, "seconds": 14.25, "latency_ms": 244.27, "objects": 0, "detections": []}
+{"frame": 172, "seconds": 14.333, "latency_ms": 225.99, "objects": 0, "detections": []}
+{"frame": 173, "seconds": 14.417, "latency_ms": 217.25, "objects": 0, "detections": []}
+{"frame": 174, "seconds": 14.5, "latency_ms": 247.37, "objects": 0, "detections": []}
+{"frame": 175, "seconds": 14.583, "latency_ms": 234.54, "objects": 0, "detections": []}
+{"frame": 176, "seconds": 14.667, "latency_ms": 223.03, "objects": 0, "detections": []}
+{"frame": 177, "seconds": 14.75, "latency_ms": 235.74, "objects": 1, "detections": [{"track": 2, "label": "car", "score": 0.4124, "box": [88, 307, 281, 432], "event": "new", "gap_frames": 0}]}
+{"frame": 178, "seconds": 14.833, "latency_ms": 232.9, "objects": 0, "detections": []}
+{"frame": 179, "seconds": 14.917, "latency_ms": 220.29, "objects": 0, "detections": []}
+{"frame": 180, "seconds": 15.0, "latency_ms": 230.58, "objects": 0, "detections": []}
+{"frame": 181, "seconds": 15.083, "latency_ms": 219.73, "objects": 0, "detections": []}
+{"frame": 182, "seconds": 15.167, "latency_ms": 222.17, "objects": 0, "detections": []}
+{"frame": 183, "seconds": 15.25, "latency_ms": 228.65, "objects": 0, "detections": []}
+{"frame": 184, "seconds": 15.333, "latency_ms": 261.04, "objects": 0, "detections": []}
+{"frame": 185, "seconds": 15.417, "latency_ms": 245.11, "objects": 0, "detections": []}
+{"frame": 186, "seconds": 15.5, "latency_ms": 249.42, "objects": 0, "detections": []}
+{"frame": 187, "seconds": 15.583, "latency_ms": 221.8, "objects": 0, "detections": []}
+{"frame": 188, "seconds": 15.667, "latency_ms": 217.06, "objects": 0, "detections": []}
+{"frame": 189, "seconds": 15.75, "latency_ms": 230.46, "objects": 1, "detections": [{"track": 3, "label": "car", "score": 0.4839, "box": [116, 194, 275, 423], "event": "new", "gap_frames": 0}]}
+{"frame": 190, "seconds": 15.833, "latency_ms": 225.27, "objects": 1, "detections": [{"track": 3, "label": "car", "score": 0.6466, "box": [120, 187, 272, 414], "event": "tracked", "gap_frames": 0}]}
+{"frame": 191, "seconds": 15.917, "latency_ms": 226.43, "objects": 1, "detections": [{"track": 3, "label": "car", "score": 0.7067, "box": [120, 179, 268, 402], "event": "tracked", "gap_frames": 0}]}
+{"frame": 192, "seconds": 16.0, "latency_ms": 235.12, "objects": 1, "detections": [{"track": 3, "label": "car", "score": 0.6422, "box": [123, 177, 263, 391], "event": "tracked", "gap_frames": 0}]}
+{"frame": 193, "seconds": 16.083, "latency_ms": 225.67, "objects": 1, "detections": [{"track": 3, "label": "car", "score": 0.7692, "box": [123, 171, 261, 378], "event": "tracked", "gap_frames": 0}]}
+{"frame": 194, "seconds": 16.167, "latency_ms": 238.17, "objects": 1, "detections": [{"track": 3, "label": "car", "score": 0.7079, "box": [123, 163, 260, 367], "event": "tracked", "gap_frames": 0}]}
+{"frame": 195, "seconds": 16.25, "latency_ms": 326.99, "objects": 1, "detections": [{"track": 3, "label": "car", "score": 0.776, "box": [123, 158, 258, 360], "event": "tracked", "gap_frames": 0}]}
+{"frame": 196, "seconds": 16.333, "latency_ms": 252.52, "objects": 1, "detections": [{"track": 3, "label": "car", "score": 0.7924, "box": [121, 151, 258, 350], "event": "tracked", "gap_frames": 0}]}
+{"frame": 197, "seconds": 16.417, "latency_ms": 243.41, "objects": 1, "detections": [{"track": 3, "label": "car", "score": 0.8501, "box": [117, 147, 255, 341], "event": "tracked", "gap_frames": 0}]}
+{"frame": 198, "seconds": 16.5, "latency_ms": 238.48, "objects": 1, "detections": [{"track": 3, "label": "car", "score": 0.8408, "box": [110, 144, 254, 332], "event": "tracked", "gap_frames": 0}]}
+{"frame": 199, "seconds": 16.583, "latency_ms": 250.55, "objects": 1, "detections": [{"track": 3, "label": "car", "score": 0.8638, "box": [104, 138, 251, 325], "event": "tracked", "gap_frames": 0}]}

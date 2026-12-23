@@ -1,0 +1,11 @@
+{
+  "frames": 200,
+  "threshold": 0.35,
+  "tracks": 3,
+  "detections_by_class": {
+    "person": 69,
+    "car": 12
+  },
+  "reacquisitions": 1,
+  "p95_detection_tracking_ms": 575.64
+}
