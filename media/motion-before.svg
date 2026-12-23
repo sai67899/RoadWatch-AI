@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="300" viewBox="0 0 630 300">
+<rect width="630" height="300" fill="#102334"/>
+<g font-family="sans-serif" font-size="17" fill="#f4f8ff">
+<text x="20" y="32" font-size="22">Last box only · synthetic pedestrian</text>
+<text x="20" y="61">One person moving right · dashed boxes show ground truth</text>
+<text x="20" y="101">Frame 0</text>
+<rect x="143" y="81" width="120" height="28" fill="#61dec6"/>
+<rect x="143" y="81" width="120" height="28" fill="none" stroke="white" stroke-dasharray="4 4"/>
+<text x="281" y="101">ID 1</text>
+<text x="20" y="143">Frame 1</text>
+<rect x="191" y="123" width="120" height="28" fill="#61dec6"/>
+<rect x="191" y="123" width="120" height="28" fill="none" stroke="white" stroke-dasharray="4 4"/>
+<text x="329" y="143">ID 1</text>
+<text x="20" y="185">Frame 2</text>
+<rect x="239" y="165" width="120" height="28" fill="none" stroke="white" stroke-dasharray="4 4"/>
+<text x="377" y="185">No detection</text>
+<text x="20" y="227">Frame 3</text>
+<rect x="287" y="207" width="120" height="28" fill="none" stroke="white" stroke-dasharray="4 4"/>
+<text x="425" y="227">No detection</text>
+<text x="20" y="269">Frame 4</text>
+<rect x="335" y="249" width="120" height="28" fill="#ffac65"/>
+<rect x="335" y="249" width="120" height="28" fill="none" stroke="white" stroke-dasharray="4 4"/>
+<text x="473" y="269">ID 2</text>
+</g></svg>

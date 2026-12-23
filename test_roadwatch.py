@@ -69,3 +69,27 @@ class TrackingTests(unittest.TestCase):
     def test_stored_clip_with_limit(self):
         from weak_replay import replay
         self.assertEqual(replay(), 200)
+
+    def test_motion_grid(self):
+        from motion_replay import counts, walk
+        self.assertEqual(counts(False), 3)
+        self.assertEqual(counts(True), 12)
+        self.assertEqual(counts(True, 40), 0)
+        rows = walk(True)
+        self.assertEqual(rows[2:4], [[], []])
+        self.assertEqual(rows[-1][0]["event"], "motion_reacquired")
+        self.assertEqual(rows[-1][0]["gap_frames"], 2)
+
+    def test_motion_gates(self):
+        from motion_replay import walk
+        self.assertEqual(walk(True, label="car")[-1][0]["track"], 2)
+        self.assertEqual(walk(True, gap=4)[-1][0]["track"], 2)
+        self.assertFalse(walk(True, score=.2)[-1])
+
+    def test_motion_ambiguous(self):
+        t = Tracker(motion_gap=True)
+        def box(x):
+            return ("person", .9, [x, 0, x+20, 40])
+        t.update(0, [box(0), box(64)])
+        t.update(1, [box(8), box(56)])
+        self.assertEqual(t.update(4, [box(32)])[0]["event"], "new")

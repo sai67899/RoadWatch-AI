@@ -84,13 +84,30 @@ def iou(a, b):
 
 
 class Tracker:
-    def __init__(self, *, allow_weak_chains=True):
+    def __init__(self, *, allow_weak_chains=True, motion_gap=False):
+        self.motion_gap = motion_gap
+        self.velocity = {}
         self.allow_weak_chains = allow_weak_chains
         self.active = {}
         self.count = 0
 
+    def _recover(self, available, frame, label, box):
+        # Rescue only a unique strong match after one to three missing frames.
+        matches = []
+        for k in available & self.velocity.keys():
+            kind, last, seen, _ = self.active[k]
+            dt = frame - seen
+            if kind != label or dt < 2:
+                continue
+            dx, dy = self.velocity[k]
+            projected = [v + dt*d for v, d in zip(last, (dx, dy, dx, dy))]
+            if iou(box, projected) >= .6:
+                matches.append(k)
+        return matches[0] if len(matches) == 1 else None
+
     def update(self, frame, detections, threshold=0.):
         self.active = {k:v for k,v in self.active.items() if frame-v[2] <= 4}
+        self.velocity = {k:v for k,v in self.velocity.items() if k in self.active}
         available = set(self.active)
         rows = []
         # Strong matches get first choice. A weak box can only continue a
@@ -105,13 +122,26 @@ class Tracker:
             overlap, key = max(candidates, default=(0, 0))
             if weak and overlap < .5:
                 continue
-            if overlap >= .25:
+            recovered = None
+            if self.motion_gap and not weak and overlap < .25:
+                recovered = self._recover(available, frame, label, box)
+            if overlap >= .25 or recovered is not None:
+                if recovered is not None:
+                    key = recovered
                 available.remove(key)
                 gap = frame - self.active[key][2] - 1
                 event = "continued_low" if weak else ("reacquired" if gap else "tracked")
             else:
                 self.count += 1
                 key, gap, event = self.count, 0, "new"
+            if recovered is not None:
+                event = "motion_reacquired"
+            self.velocity.pop(key, None)
+            if self.motion_gap and not weak and key in self.active:
+                _, prev, seen, was_weak = self.active[key]
+                if not was_weak and seen == frame - 1:
+                    self.velocity[key] = tuple(
+                        (box[j]+box[j+2]-prev[j]-prev[j+2])/2 for j in (0, 1))
             self.active[key] = (label, box, frame, weak)
             rows.append(dict(track=key, label=label, score=score, box=box,
                              event=event, gap_frames=gap))
@@ -123,6 +153,8 @@ def main():
     parser.add_argument("video", nargs="?")
     parser.add_argument("--frames", type=int, default=0, help="0 processes full clip")
     parser.add_argument("--threshold", type=float, default=.35)
+    parser.add_argument("--motion-gap", action="store_true",
+                        help="Attempt constant-velocity association across short gaps")
     parser.add_argument("--limit-weak", action="store_true",
                         help="Require a strong match between weak continuations")
     parser.add_argument("--continue-at", type=float,
@@ -140,7 +172,8 @@ def main():
     ok, frame = cap.read()
     if not ok:
         parser.error("Cannot decode input video")
-    detector, tracker = Detector(args.continue_at or args.threshold), Tracker(allow_weak_chains=not args.limit_weak)
+    detector, tracker = Detector(args.continue_at or args.threshold), Tracker(
+        allow_weak_chains=not args.limit_weak, motion_gap=args.motion_gap)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     h, w = frame.shape[:2]
@@ -162,7 +195,7 @@ def main():
                 weak = row["event"] == "continued_low"
                 continued += int(weak)
                 counts[label] = counts.get(label, 0)+1
-                gaps += int(row["event"] == "reacquired")
+                gaps += int(row["event"] in ("reacquired", "motion_reacquired"))
                 x,y,r,b = row["box"]
                 color = (139,235,63) if label == "person" else (36,200,255)
                 cv.rectangle(frame, (x,y), (r,b), color, 2)
@@ -185,7 +218,7 @@ def main():
     summary = dict(frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
-    summary.update(limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
+    summary.update(motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)
 

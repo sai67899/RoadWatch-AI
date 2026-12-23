@@ -10,6 +10,8 @@ The preview combines two excerpts from the Intel IoT DevKit video credited below
 
 ## Where perception can fail
 
+- [One pedestrian gets two IDs after a brief obstruction](MOTION.md). Test motion matching and mistaken identity.
+
 - [A track persists after a pedestrian leaves](WEAK_TRACKS.md) in a controlled replay. Compare false alarms against missed frames.
 
 - [A pedestrian disappears for one frame](#a-one-frame-gap-at-25-seconds) in real footage. A score cutoff hides a weak detection.
