@@ -1,9 +1,28 @@
 # RoadWatch | Seeing where a detector loses track
 
-An offline computer vision portfolio project by Sai Uppala. How often does a road user disappear from detections and get linked back to the same track? Watch the [annotated example](RoadWatch-demo.mp4) and compare frame IDs with the telemetry.
+An offline computer vision portfolio project by Sai Uppala. The tracker follows road users across video frames and records when a detection disappears and returns.
 
-**[Open the synthetic driving lab](lab/README.md)** · Train a small PyTorch model, inspect sensor failures, and run an ONNX export. The lab runs separately from video tracking.
+[![RoadWatch tracking a pedestrian and a car in two excerpts](media/tracking.gif)](https://raw.githubusercontent.com/sai67899/RoadWatch-AI/main/RoadWatch-demo.mp4)
 
+[Open or download the full MP4 (17 seconds)](https://raw.githubusercontent.com/sai67899/RoadWatch-AI/main/RoadWatch-demo.mp4) · [See the frame log](example/events.jsonl)
+
+The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
+
+## A one-frame gap at 2.5 seconds
+
+The person stays in view. The detection box disappears for one frame, then the tracker assigns the same ID again.
+
+| Frame 29 · detected | Frame 30 · missed | Frame 31 · recovered |
+| --- | --- | --- |
+| ![Track 1 before the gap](media/frame-29.jpg) | ![Person visible without a box](media/frame-30.jpg) | ![Track 1 returns](media/frame-31.jpg) |
+
+## Synthetic driving lab
+
+[![Synthetic grid with predicted obstacles and motion](lab/example/map.png)](lab/README.md)
+
+Orange marks obstacles, cyan dots show forecast positions, and green marks the simulated agent. The agent stays still in this example. This grid comes from a separate simulation.
+
+[Open the lab and sensor test results](lab/README.md)
 
 ## Run on a Mac or Linux machine
 
