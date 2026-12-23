@@ -8,9 +8,14 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
-## A one-frame gap at 2.5 seconds
+## Two ways perception can fail
 
-The person stays in view. The detection box disappears for one frame, then the tracker assigns the same ID again.
+- [A pedestrian disappears for one frame](#a-one-frame-gap-at-25-seconds) in real footage. A score cutoff hides a weak detection.
+- [Obstacle cells disappear when simulated LiDAR fails](#what-if-lidar-goes-silent). Training with missing inputs recovers part of the map.
+
+### A one-frame gap at 2.5 seconds
+
+A system relying only on the current frame could briefly lose the pedestrian’s position. The person stays in view. The detection box disappears for one frame, then the tracker assigns the same ID again.
 
 | Frame 29 · detected | Frame 30 · missed | Frame 31 · recovered |
 | --- | --- | --- |
@@ -33,6 +38,26 @@ python roadwatch.py --frames 200 --continue-at 0.15 --out runs/continued
 High-scoring detections match first. A weaker candidate must overlap an unmatched same-class box from the previous frame by at least 0.50 IoU. It cannot start a track or revive an expired ID. A weak match can prolong a false track, so review the original score and the continued_low event before relying on it.
 
 The [second-pass log](example/continued.jsonl) contains one weak match in 200 frames. Both modes created three track IDs. Only frame 30 and the subsequent event label on frame 31 changed in the detection records. This is a single-clip example, without a labeled precision or recall evaluation.
+
+## What if LiDAR goes silent?
+
+In this simulation, three rectangular obstacles occupy 36 grid cells. We set the LiDAR channel to zero and kept the appearance and radar inputs identical for both models. The diagrams compare each prediction with the known obstacle locations. Orange means missed, green means correctly detected and purple means an extra detection.
+
+### Before · standard training
+
+![Standard model misses all 36 obstacle cells in the scene](lab/example/fusion-outage.svg)
+
+The model missed every obstacle cell. A planner relying on this mask alone would have no obstacle locations to work with. The test shows that the prediction depends heavily on the simulated LiDAR input.
+
+### After · training with missing sensors
+
+![Dropout model identifies 27 obstacle cells and misses nine](lab/example/dropout-outage.svg)
+
+During training we sometimes blanked one sensor so the model could learn from the remaining inputs. On the same scene it marked 27 of 36 obstacle cells correctly and missed nine. Neither model marked extra obstacle cells here. A partial outline could still underestimate how much space an obstacle occupies.
+
+**The trade-off** matters. Across 64 synthetic scenes and three training seeds, average obstacle overlap with LiDAR missing improved from 0.1124 to 0.8433. With all channels present it fell from 0.9694 to 0.8815. These are simulation results. They do not establish real driving performance.
+
+[Inspect the full results](lab/example/comparison.json) or run `python lab/visualize.py` with the lab dependencies to reproduce both diagrams from the seed 7 ONNX models.
 
 ## Synthetic driving lab
 

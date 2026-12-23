@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 630" width="520" height="630">
+<rect width="520" height="630" fill="#0d1b2a"/>
+<g font-family="sans-serif" fill="#f4f8fb">
+<text x="36" y="35" font-size="15">SIMULATED LIDAR OUTAGE  /  SCENE 01</text>
+<text x="36" y="75" font-size="26" font-weight="bold">Standard training</text>
+<defs><pattern id="grid" width="14" height="14" x="36" y="98" patternUnits="userSpaceOnUse"><rect width="13" height="13" fill="#1b3046"/></pattern></defs>
+<rect x="36" y="98" width="448" height="448" fill="url(#grid)"/>
+<rect x="204" y="154" width="13" height="13" fill="#ffac63"/>
+<rect x="218" y="154" width="13" height="13" fill="#ffac63"/>
+<rect x="232" y="154" width="13" height="13" fill="#ffac63"/>
+<rect x="204" y="168" width="13" height="13" fill="#ffac63"/>
+<rect x="218" y="168" width="13" height="13" fill="#ffac63"/>
+<rect x="232" y="168" width="13" height="13" fill="#ffac63"/>
+<rect x="204" y="182" width="13" height="13" fill="#ffac63"/>
+<rect x="218" y="182" width="13" height="13" fill="#ffac63"/>
+<rect x="232" y="182" width="13" height="13" fill="#ffac63"/>
+<rect x="204" y="196" width="13" height="13" fill="#ffac63"/>
+<rect x="218" y="196" width="13" height="13" fill="#ffac63"/>
+<rect x="232" y="196" width="13" height="13" fill="#ffac63"/>
+<rect x="274" y="266" width="13" height="13" fill="#ffac63"/>
+<rect x="288" y="266" width="13" height="13" fill="#ffac63"/>
+<rect x="302" y="266" width="13" height="13" fill="#ffac63"/>
+<rect x="274" y="280" width="13" height="13" fill="#ffac63"/>
+<rect x="288" y="280" width="13" height="13" fill="#ffac63"/>
+<rect x="302" y="280" width="13" height="13" fill="#ffac63"/>
+<rect x="274" y="294" width="13" height="13" fill="#ffac63"/>
+<rect x="288" y="294" width="13" height="13" fill="#ffac63"/>
+<rect x="302" y="294" width="13" height="13" fill="#ffac63"/>
+<rect x="274" y="308" width="13" height="13" fill="#ffac63"/>
+<rect x="288" y="308" width="13" height="13" fill="#ffac63"/>
+<rect x="302" y="308" width="13" height="13" fill="#ffac63"/>
+<rect x="246" y="378" width="13" height="13" fill="#ffac63"/>
+<rect x="260" y="378" width="13" height="13" fill="#ffac63"/>
+<rect x="274" y="378" width="13" height="13" fill="#ffac63"/>
+<rect x="246" y="392" width="13" height="13" fill="#ffac63"/>
+<rect x="260" y="392" width="13" height="13" fill="#ffac63"/>
+<rect x="274" y="392" width="13" height="13" fill="#ffac63"/>
+<rect x="246" y="406" width="13" height="13" fill="#ffac63"/>
+<rect x="260" y="406" width="13" height="13" fill="#ffac63"/>
+<rect x="274" y="406" width="13" height="13" fill="#ffac63"/>
+<rect x="246" y="420" width="13" height="13" fill="#ffac63"/>
+<rect x="260" y="420" width="13" height="13" fill="#ffac63"/>
+<rect x="274" y="420" width="13" height="13" fill="#ffac63"/>
+<rect x="36" y="568" width="14" height="14" fill="#4fe0c2"/>
+<text x="56" y="581" font-size="16">Correct 0</text>
+<rect x="188" y="568" width="14" height="14" fill="#ffac63"/>
+<text x="208" y="581" font-size="16">Missed 36</text>
+<rect x="340" y="568" width="14" height="14" fill="#be9aff"/>
+<text x="360" y="581" font-size="16">Extra 0</text>
+<text x="36" y="611" font-size="14" fill="#b8c9db">Counts refer to grid cells, not individual obstacles.</text></g></svg>
