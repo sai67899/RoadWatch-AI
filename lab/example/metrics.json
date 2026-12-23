@@ -1,0 +1,28 @@
+{
+  "max_logit_or_motion_difference": 2.384185791015625e-06,
+  "baseline": {
+    "mean_iou": 0.9886,
+    "obstacle_iou": 0.9719,
+    "motion_mae": 0.0864
+  },
+  "no_radar": {
+    "mean_iou": 0.9782,
+    "obstacle_iou": 0.942,
+    "motion_mae": 0.7286
+  },
+  "no_lidar": {
+    "mean_iou": 0.6518,
+    "obstacle_iou": 0.0084,
+    "motion_mae": 0.1105
+  },
+  "appearance_only": {
+    "mean_iou": 0.6489,
+    "obstacle_iou": 0.0,
+    "motion_mae": 0.7253
+  },
+  "no_appearance": {
+    "mean_iou": 0.125,
+    "obstacle_iou": 0.0,
+    "motion_mae": 0.3958
+  }
+}

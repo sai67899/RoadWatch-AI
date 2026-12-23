@@ -2,6 +2,9 @@
 
 An offline computer vision portfolio project by Sai Uppala. How often does a road user disappear from detections and get linked back to the same track? Watch the [annotated example](RoadWatch-demo.mp4) and compare frame IDs with the telemetry.
 
+**[Open the synthetic driving lab](lab/README.md)** · Train a small PyTorch model, inspect sensor failures, and run an ONNX export. The lab runs separately from video tracking.
+
+
 ## Run on a Mac or Linux machine
 
 Use Python 3.12. Clone this repository and run:
