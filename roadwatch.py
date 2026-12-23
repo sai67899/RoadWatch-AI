@@ -84,7 +84,8 @@ def iou(a, b):
 
 
 class Tracker:
-    def __init__(self):
+    def __init__(self, *, allow_weak_chains=True):
+        self.allow_weak_chains = allow_weak_chains
         self.active = {}
         self.count = 0
 
@@ -93,12 +94,14 @@ class Tracker:
         available = set(self.active)
         rows = []
         # Strong matches get first choice. A weak box can only continue a
-        # same-class track observed on the immediately preceding frame.
+        # same-class track from the previous frame. Require fresh strong
+        # evidence before another weak match when the optional limit is enabled.
         for label, score, box in sorted(detections, key=lambda d: -d[1]):
             weak = score < threshold
             candidates = [(iou(box, self.active[k][1]), k) for k in available
                           if self.active[k][0] == label and
-                          (not weak or self.active[k][2] == frame-1)]
+                          (not weak or (self.active[k][2] == frame-1 and
+                           (self.allow_weak_chains or not self.active[k][3])))]
             overlap, key = max(candidates, default=(0, 0))
             if weak and overlap < .5:
                 continue
@@ -109,7 +112,7 @@ class Tracker:
             else:
                 self.count += 1
                 key, gap, event = self.count, 0, "new"
-            self.active[key] = (label, box, frame)
+            self.active[key] = (label, box, frame, weak)
             rows.append(dict(track=key, label=label, score=score, box=box,
                              event=event, gap_frames=gap))
         return rows
@@ -120,6 +123,8 @@ def main():
     parser.add_argument("video", nargs="?")
     parser.add_argument("--frames", type=int, default=0, help="0 processes full clip")
     parser.add_argument("--threshold", type=float, default=.35)
+    parser.add_argument("--limit-weak", action="store_true",
+                        help="Require a strong match between weak continuations")
     parser.add_argument("--continue-at", type=float,
                         help="Optional lower score floor for matching existing IDs")
     parser.add_argument("--out", default="runs/demo")
@@ -128,12 +133,14 @@ def main():
         parser.error("Use threshold between 0 and 1 and nonnegative frame limit")
     if args.continue_at is not None and not 0 < args.continue_at < args.threshold:
         parser.error("--continue-at must be positive and below --threshold")
+    if args.limit_weak and args.continue_at is None:
+        parser.error("--limit-weak requires --continue-at")
     cv.setNumThreads(4)
     cap = cv.VideoCapture(args.video or asset("street.mp4"))
     ok, frame = cap.read()
     if not ok:
         parser.error("Cannot decode input video")
-    detector, tracker = Detector(args.continue_at or args.threshold), Tracker()
+    detector, tracker = Detector(args.continue_at or args.threshold), Tracker(allow_weak_chains=not args.limit_weak)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     h, w = frame.shape[:2]
@@ -178,7 +185,7 @@ def main():
     summary = dict(frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
-    summary.update(continue_at=args.continue_at, continued_low=continued)
+    summary.update(limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)
 

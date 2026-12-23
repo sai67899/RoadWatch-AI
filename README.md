@@ -8,7 +8,9 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
-## Two ways perception can fail
+## Where perception can fail
+
+- [A track persists after a pedestrian leaves](WEAK_TRACKS.md) in a controlled replay. Compare false alarms against missed frames.
 
 - [A pedestrian disappears for one frame](#a-one-frame-gap-at-25-seconds) in real footage. A score cutoff hides a weak detection.
 - [Obstacle cells disappear when simulated LiDAR fails](#what-if-lidar-goes-silent). Training with missing inputs recovers part of the map.

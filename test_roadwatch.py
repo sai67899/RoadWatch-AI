@@ -48,3 +48,24 @@ class TrackingTests(unittest.TestCase):
     def test_strong_match_has_priority(self):
         rows = self.t.update(1, [("person", .2, person[2]), person], .35)
         self.assertEqual([r["score"] for r in rows], [.9])
+
+    def test_weak_chain_tradeoff(self):
+        from weak_replay import simulate, errors
+        absent = [1, 1, 0, 0, 0, 0, 0, 1]
+        for legacy, false_frames, misses in [(True, 5, 0), (False, 1, 4)]:
+            rows = simulate(legacy)
+            self.assertEqual(errors(rows, absent), (false_frames, 0))
+            self.assertEqual(errors(rows, [1]*8), (0, misses))
+
+    def test_limit_resets_on_strong_match(self):
+        t = Tracker(allow_weak_chains=False)
+        weak = ("person", .2, person[2])
+        rows = [t.update(i, [box], .35) for i, box in
+                enumerate([person, weak, weak, person, weak])]
+        self.assertEqual([r[0]["event"] if r else None for r in rows],
+                         ["new", "continued_low", None, "reacquired", "continued_low"])
+        self.assertEqual(t.count, 1)
+
+    def test_stored_clip_with_limit(self):
+        from weak_replay import replay
+        self.assertEqual(replay(), 200)

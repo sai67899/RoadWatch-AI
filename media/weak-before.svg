@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="294" viewBox="0 0 680 294">
+<rect width="680" height="294" fill="#102334"/>
+<g fill="#f8fafc" font-family="sans-serif" font-size="16">
+<text x="20" y="32" font-size="21">Before · repeated weak matches</text>
+<text x="20" y="60">Synthetic replay · person leaves after frame 1 and returns at 7</text>
+<text x="20" y="98">Frame</text>
+<text x="20" y="140">Score</text>
+<text x="20" y="182">Person present</text>
+<text x="20" y="224">Tracker output</text>
+<text x="184" y="98" fill="#f8fafc">0</text>
+<text x="184" y="140" fill="#f8fafc">0.90</text>
+<text x="184" y="182" fill="#f8fafc">Yes</text>
+<text x="184" y="224" fill="#60dec6">ID 1</text>
+<text x="245" y="98" fill="#f8fafc">1</text>
+<text x="245" y="140" fill="#f8fafc">0.80</text>
+<text x="245" y="182" fill="#f8fafc">Yes</text>
+<text x="245" y="224" fill="#60dec6">ID 1</text>
+<text x="306" y="98" fill="#f8fafc">2</text>
+<text x="306" y="140" fill="#f8fafc">0.22</text>
+<text x="306" y="182" fill="#f8fafc">No</text>
+<text x="306" y="224" fill="#ffac65">ID 1</text>
+<text x="367" y="98" fill="#f8fafc">3</text>
+<text x="367" y="140" fill="#f8fafc">0.21</text>
+<text x="367" y="182" fill="#f8fafc">No</text>
+<text x="367" y="224" fill="#ffac65">ID 1</text>
+<text x="428" y="98" fill="#f8fafc">4</text>
+<text x="428" y="140" fill="#f8fafc">0.24</text>
+<text x="428" y="182" fill="#f8fafc">No</text>
+<text x="428" y="224" fill="#ffac65">ID 1</text>
+<text x="489" y="98" fill="#f8fafc">5</text>
+<text x="489" y="140" fill="#f8fafc">0.20</text>
+<text x="489" y="182" fill="#f8fafc">No</text>
+<text x="489" y="224" fill="#ffac65">ID 1</text>
+<text x="550" y="98" fill="#f8fafc">6</text>
+<text x="550" y="140" fill="#f8fafc">0.19</text>
+<text x="550" y="182" fill="#f8fafc">No</text>
+<text x="550" y="224" fill="#ffac65">ID 1</text>
+<text x="611" y="98" fill="#f8fafc">7</text>
+<text x="611" y="140" fill="#f8fafc">0.85</text>
+<text x="611" y="182" fill="#f8fafc">Yes</text>
+<text x="611" y="224" fill="#60dec6">ID 1</text>
+<text x="20" y="270" fill="#ffac65">False track frames (orange)   5 / 5</text></g></svg>
