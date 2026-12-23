@@ -1,11 +1,19 @@
 import unittest
 import numpy as np
 import torch
-from drive import Fusion, instances, plan, scenes
+from drive import Fusion, instances, plan, scenes, mask_sensor
 from migrate import convert
 
 
 class LabTests(unittest.TestCase):
+    def test_masking_preserves_input(self):
+        x = torch.ones(128, 3, 4, 4)
+        masked = mask_sensor(x, torch.Generator().manual_seed(11))
+        self.assertTrue((x == 1).all())
+        self.assertTrue((masked == masked[:, :, :1, :1]).all())
+        self.assertEqual(set(masked[:, :, 0, 0].sum(1).tolist()), {2., 3.})
+        self.assertTrue(((masked == 0).sum((0, 2, 3)) > 0).all())
+
     def test_migration(self):
         net = Fusion()
         data = {}

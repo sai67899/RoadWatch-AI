@@ -46,7 +46,7 @@ print(out.shape)  # (1, 4, 32, 32)
 | Both range and motion | 0.0000 | 0.7253 |
 | Appearance | 0.0000 | 0.3958 |
 
-The network relies heavily on the synthetic hit channel. Removing radar primarily hurts motion estimation. A useful next experiment would train with missing channels and compare against these same seeds. These scores say nothing about road safety. Maximum absolute difference between PyTorch and ONNX Runtime CPU outputs was 0.00000239.
+The network relies heavily on the synthetic hit channel. Removing radar primarily hurts motion estimation. See the paired training experiment below for results with missing channels. These scores say nothing about road safety. Maximum absolute difference between PyTorch and ONNX Runtime CPU outputs was 0.00000239.
 
 ## Runtime and migration experiments
 
@@ -71,3 +71,27 @@ trtexec --onnx=lab/example/fusion.onnx --stronglyTyped --saveEngine=runs/lab/fus
 ```
 
 The separate [Alpamayo-R1 adapter](alpamayo_demo.py) follows [NVIDIA's inference example](https://github.com/NVlabs/alpamayo/blob/main/src/alpamayo_r1/test_inference.py). Use the official project's environment, compatible GPU, and authorized model and dataset access. Run `python lab/alpamayo_demo.py 030c760c-ae38-49aa-9ad8-f5650a545d26` for a single sampled trajectory and average and final displacement errors. It uses the official dataset independently of the synthetic lab. Model weights and dataset are not redistributed. Only the CLI help was tested here.
+
+## Training with missing sensors
+
+Run from the repository root with the lab dependencies installed.
+
+```sh
+python lab/compare.py
+python lab/drive.py --sensor-dropout
+python lab/drive.py --sensor-dropout --reuse --command right
+```
+
+The comparison uses the same 320 training scenes and 64 evaluation scenes for all six runs. Each pair shares initialization and batch indices. Seeds 7, 17 and 27 vary training randomness. The dropout variant uses an independent generator to leave half of training inputs intact in expectation and otherwise blank one randomly selected sensor channel. Evaluation uses the same scenes for each condition. This is a development benchmark, with no independent real-world validation.
+
+| Available inputs | Standard obstacle IoU | Dropout obstacle IoU |
+| --- | ---: | ---: |
+| All | 0.9694 | 0.8815 |
+| Without LiDAR | 0.1124 | 0.8433 |
+| Without radar | 0.9431 | 0.9510 |
+| Without appearance | 0.0658 | 0.9285 |
+| Appearance only | 0.0000 | 0.0531 |
+
+These are three-seed means from [the paired runs](example/comparison.json). Removing LiDAR exposes less dependence on that channel after dropout training, at a cost of 0.0879 obstacle IoU with all inputs available. With radar missing, motion error remains high (0.7209 cells per tick). The original model remains the default.
+
+The second command trains seed 7 and writes to runs/lab/dropout. The [dropout ONNX export](example/dropout.onnx) uses the same tensor format as the original. Replace fusion.onnx with dropout.onnx in the inference example to compare them. Dropout here simulates complete channel outages, not sensor drift, delayed returns or real hardware failure.

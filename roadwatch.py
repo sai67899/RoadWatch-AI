@@ -88,18 +88,24 @@ class Tracker:
         self.active = {}
         self.count = 0
 
-    def update(self, frame, detections):
+    def update(self, frame, detections, threshold=0.):
         self.active = {k:v for k,v in self.active.items() if frame-v[2] <= 4}
         available = set(self.active)
         rows = []
-        for label, score, box in detections:
+        # Strong matches get first choice. A weak box can only continue a
+        # same-class track observed on the immediately preceding frame.
+        for label, score, box in sorted(detections, key=lambda d: -d[1]):
+            weak = score < threshold
             candidates = [(iou(box, self.active[k][1]), k) for k in available
-                          if self.active[k][0] == label]
+                          if self.active[k][0] == label and
+                          (not weak or self.active[k][2] == frame-1)]
             overlap, key = max(candidates, default=(0, 0))
+            if weak and overlap < .5:
+                continue
             if overlap >= .25:
                 available.remove(key)
                 gap = frame - self.active[key][2] - 1
-                event = "reacquired" if gap else "tracked"
+                event = "continued_low" if weak else ("reacquired" if gap else "tracked")
             else:
                 self.count += 1
                 key, gap, event = self.count, 0, "new"
@@ -114,16 +120,20 @@ def main():
     parser.add_argument("video", nargs="?")
     parser.add_argument("--frames", type=int, default=0, help="0 processes full clip")
     parser.add_argument("--threshold", type=float, default=.35)
+    parser.add_argument("--continue-at", type=float,
+                        help="Optional lower score floor for matching existing IDs")
     parser.add_argument("--out", default="runs/demo")
     args = parser.parse_args()
     if not 0 < args.threshold < 1 or args.frames < 0:
         parser.error("Use threshold between 0 and 1 and nonnegative frame limit")
+    if args.continue_at is not None and not 0 < args.continue_at < args.threshold:
+        parser.error("--continue-at must be positive and below --threshold")
     cv.setNumThreads(4)
     cap = cv.VideoCapture(args.video or asset("street.mp4"))
     ok, frame = cap.read()
     if not ok:
         parser.error("Cannot decode input video")
-    detector, tracker = Detector(args.threshold), Tracker()
+    detector, tracker = Detector(args.continue_at or args.threshold), Tracker()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     h, w = frame.shape[:2]
@@ -132,20 +142,25 @@ def main():
     if not writer.isOpened():
         raise RuntimeError("MP4 writer unavailable")
     timings, counts, gaps = [], {}, 0
+    continued = 0
     with (out/"events.jsonl").open("w") as log:
         while ok and (not args.frames or len(timings) < args.frames):
             n = len(timings)
             start = time.perf_counter()
-            rows = tracker.update(n, detector.detect(frame))
+            rows = tracker.update(n, detector.detect(frame), args.threshold if args.continue_at else 0.)
             ms = round((time.perf_counter()-start)*1000, 2)
             timings.append(ms)
             for row in rows:
                 label = row["label"]
+                weak = row["event"] == "continued_low"
+                continued += int(weak)
                 counts[label] = counts.get(label, 0)+1
                 gaps += int(row["event"] == "reacquired")
                 x,y,r,b = row["box"]
                 color = (139,235,63) if label == "person" else (36,200,255)
                 cv.rectangle(frame, (x,y), (r,b), color, 2)
+                if weak:
+                    color = (255, 190, 255)
                 title = f"{label} #{row['track']}  {row['score']:.0%}"
                 left, top = max(0,min(x,w-175)), max(23,y)
                 cv.rectangle(frame,(left,top-23),(left+174,top),color,-1)
@@ -163,6 +178,7 @@ def main():
     summary = dict(frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
+    summary.update(continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)
 

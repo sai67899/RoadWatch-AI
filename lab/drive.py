@@ -57,22 +57,33 @@ class Fusion(nn.Module):
         return x
 
 
-def train():
-    torch.manual_seed(7)
+def mask_sensor(batch, generator):
+    """Keep half intact and blank one whole modality in other scenes."""
+    choices = torch.randint(6, (len(batch),), generator=generator)
+    result = batch.clone()
+    for channel in range(3):
+        result[choices == channel, channel] = 0
+    return result
+
+
+def train(sensor_dropout=False, seed=7, save=True):
+    torch.manual_seed(seed)
+    rng = torch.Generator().manual_seed(seed + 100)
     model = Fusion()
     optimizer = torch.optim.Adam(model.parameters(), lr=.005)
     x, y, motion = scenes(7, 320)
     for step in range(240):
         model.qat = step >= 160
         ids = torch.randint(len(x), (16,))
-        z = model(x[ids])
+        z = model(mask_sensor(x[ids], rng) if sensor_dropout else x[ids])
         mask = y[ids] == 2
         loss = F.cross_entropy(z[:, :3], y[ids], weight=torch.tensor([1., 1., 4.]))
         loss += F.mse_loss(z[:, 3][mask], motion[ids][mask])
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
-    torch.save(model.state_dict(), OUT/"fusion.pt")
+    if save:
+        torch.save(model.state_dict(), OUT/"fusion.pt")
     return model.eval()
 
 
@@ -172,10 +183,14 @@ def evaluate(model, command):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--sensor-dropout", action="store_true",
+                        help="Train with randomly missing sensor channels in a separate output directory")
     parser.add_argument("--reuse", action="store_true")
     parser.add_argument("--command", choices=["left", "straight", "right"], default="straight")
     args = parser.parse_args()
     torch.set_num_threads(2)
+    if args.sensor_dropout:
+        OUT = OUT/"dropout"
     OUT.mkdir(parents=True, exist_ok=True)
     if args.reuse:
         net = Fusion()
@@ -183,5 +198,5 @@ if __name__ == "__main__":
         net.qat = True
         net.eval()
     else:
-        net = train()
+        net = train(args.sensor_dropout)
     evaluate(net, args.command)

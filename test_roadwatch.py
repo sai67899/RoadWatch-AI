@@ -27,3 +27,24 @@ class TrackingTests(unittest.TestCase):
 
     def test_class_change(self):
         self.assertEqual(self.t.update(1,[("car",.8,person[2])])[0]["track"],2)
+
+    def test_frame_30_continuation(self):
+        t = Tracker()
+        t.update(29, [("person", .8534, [535, 289, 582, 391])], .35)
+        row, = t.update(30, [("person", .2776, [537, 284, 583, 390])], .35)
+        self.assertEqual((row["track"], row["event"], row["score"]), (1, "continued_low", .2776))
+        self.assertEqual(t.update(31, [("person", .8666, [536, 279, 586, 387])], .35)[0]["event"], "tracked")
+
+    def test_weak_box_never_starts_or_revives(self):
+        weak = ("person", .2, person[2])
+        self.assertEqual(Tracker().update(0, [weak], .35), [])
+        self.assertEqual(self.t.update(2, [weak], .35), [])
+        self.assertEqual(self.t.count, 1)
+
+    def test_weak_box_needs_overlap_and_class(self):
+        boxes = [("person", .2, [8, 0, 28, 30]), ("car", .2, person[2])]
+        self.assertEqual(self.t.update(1, boxes, .35), [])
+
+    def test_strong_match_has_priority(self):
+        rows = self.t.update(1, [("person", .2, person[2]), person], .35)
+        self.assertEqual([r["score"] for r in rows], [.9])

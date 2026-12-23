@@ -16,13 +16,31 @@ The person stays in view. The detection box disappears for one frame, then the t
 | --- | --- | --- |
 | ![Track 1 before the gap](media/frame-29.jpg) | ![Person visible without a box](media/frame-30.jpg) | ![Track 1 returns](media/frame-31.jpg) |
 
+### Can a weaker detection keep the track alive?
+
+At frame 30, YOLOX produced a candidate with score 0.2776. The default 0.35 threshold discarded it. The optional second pass accepts it for ID 1 and marks the box pink.
+
+| Default at frame 30 | Optional continuation at frame 30 |
+| --- | --- |
+| ![Gap](media/frame-30.jpg) | ![Pink box for low-confidence track 1](media/continued-30.jpg) |
+
+After setup, run the comparison from the repository root.
+
+```sh
+python roadwatch.py --frames 200 --continue-at 0.15 --out runs/continued
+```
+
+High-scoring detections match first. A weaker candidate must overlap an unmatched same-class box from the previous frame by at least 0.50 IoU. It cannot start a track or revive an expired ID. A weak match can prolong a false track, so review the original score and the continued_low event before relying on it.
+
+The [second-pass log](example/continued.jsonl) contains one weak match in 200 frames. Both modes created three track IDs. Only frame 30 and the subsequent event label on frame 31 changed in the detection records. This is a single-clip example, without a labeled precision or recall evaluation.
+
 ## Synthetic driving lab
 
 [![Synthetic grid with predicted obstacles and motion](lab/example/map.png)](lab/README.md)
 
 Orange marks obstacles, cyan dots show forecast positions, and green marks the simulated agent. The agent stays still in this example. This grid comes from a separate simulation.
 
-[Open the lab and sensor test results](lab/README.md)
+[Open the lab](lab/README.md) · [Compare training with and without sensor dropout](lab/README.md#training-with-missing-sensors)
 
 ## Run on a Mac or Linux machine
 
