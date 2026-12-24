@@ -118,3 +118,19 @@ class RepeatTests(unittest.TestCase):
         for i in range(12):
             self.frame[1, 1] = i
             self.assertFalse(self.m.observe(self.frame)["stale_suspected"])
+
+    def test_overlay_exclusion_and_live_pixel(self):
+        from roadwatch import RepeatMonitor
+        monitor = RepeatMonitor((1, 0, 2, 1))
+        for i in range(5):
+            self.frame[0, 1:3] = i
+            self.assertEqual(monitor.observe(self.frame)["stale_suspected"], i >= 3)
+            self.assertEqual(self.frame[0, 1, 0], i)
+        self.frame[0, 3] = 1
+        self.assertEqual(monitor.observe(self.frame)["repeat_count"], 0)
+
+    def test_invalid_repeat_exclusions(self):
+        from roadwatch import RepeatMonitor
+        for rect in [(-1,0,2,1), (5,0,2,1), (0,0,0,2), (0,0,6,4), (0,3,1,2)]:
+            with self.assertRaises(ValueError):
+                RepeatMonitor(rect).observe(self.frame)

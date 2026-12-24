@@ -9,6 +9,7 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
 ## Where perception can fail
+- [A moving clock hides a frozen view](CLOCK.md). Compare the same simulated outage with and without a timestamp exclusion.
 - [An empty frame hides a pedestrian during a simulated camera stall](STALL.md). Check for repeated images before trusting a quiet log.
 
 - [One pedestrian gets two IDs after a brief obstruction](MOTION.md). Test motion matching and mistaken identity.

@@ -85,12 +85,22 @@ def iou(a, b):
 
 class RepeatMonitor:
     """Report identical decoded images before overlays, without diagnosing cause."""
-    def __init__(self):
+    def __init__(self, ignore=None):
+        self.ignore = ignore
         self.previous = None
         self.repeats = 0
         self.flagged = 0
 
     def observe(self, frame):
+        if self.ignore is not None:
+            x, y, w, h = self.ignore
+            height, width = frame.shape[:2]
+            if (min(x, y) < 0 or min(w, h) <= 0 or x+w > width or
+                    y+h > height or w*h == width*height):
+                raise ValueError("Repeat exclusion must be inside and smaller than the frame")
+            # Mask a private copy only. Detection still sees the full image.
+            frame = frame.copy()
+            frame[y:y+h, x:x+w] = 0
         same = self.previous is not None and np.array_equal(self.previous, frame)
         self.repeats = self.repeats + 1 if same else 0
         if not same:
@@ -170,6 +180,8 @@ def main():
     parser.add_argument("video", nargs="?")
     parser.add_argument("--frames", type=int, default=0, help="0 processes full clip")
     parser.add_argument("--threshold", type=float, default=.35)
+    parser.add_argument("--repeat-ignore", type=int, nargs=4, metavar=("X","Y","W","H"),
+                        help="Exclude a fixed overlay from repeat checks only (pixels)")
     parser.add_argument("--motion-gap", action="store_true",
                         help="Attempt constant-velocity association across short gaps")
     parser.add_argument("--limit-weak", action="store_true",
@@ -189,6 +201,10 @@ def main():
     ok, frame = cap.read()
     if not ok:
         parser.error("Cannot decode input video")
+    try:
+        RepeatMonitor(args.repeat_ignore).observe(frame)
+    except ValueError as error:
+        parser.error(str(error))
     detector, tracker = Detector(args.continue_at or args.threshold), Tracker(
         allow_weak_chains=not args.limit_weak, motion_gap=args.motion_gap)
     out = Path(args.out)
@@ -199,7 +215,7 @@ def main():
     if not writer.isOpened():
         raise RuntimeError("MP4 writer unavailable")
     timings, counts, gaps = [], {}, 0
-    monitor = RepeatMonitor()
+    monitor = RepeatMonitor(args.repeat_ignore)
     continued = 0
     with (out/"events.jsonl").open("w") as log:
         while ok and (not args.frames or len(timings) < args.frames):
@@ -241,7 +257,7 @@ def main():
     summary = dict(stale_suspected_frames=monitor.flagged, frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
-    summary.update(motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
+    summary.update(repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)
 
