@@ -134,3 +134,29 @@ class RepeatTests(unittest.TestCase):
         for rect in [(-1,0,2,1), (5,0,2,1), (0,0,0,2), (0,0,6,4), (0,3,1,2)]:
             with self.assertRaises(ValueError):
                 RepeatMonitor(rect).observe(self.frame)
+
+
+class DarkInputTests(unittest.TestCase):
+    def test_gain_cap_and_saturation(self):
+        from roadwatch import np, lift_dark
+        image = np.full((5, 5, 3), 8, np.uint8)
+        image[0, 0] = 90
+        result, gain = lift_dark(image)
+        self.assertEqual(gain, 8)
+        self.assertEqual(result[0, 0, 0], 255)
+        self.assertEqual(result[1, 1, 0], 64)
+        self.assertEqual(image[1, 1, 0], 8)
+
+    def test_black_and_normal_unchanged(self):
+        from roadwatch import np, lift_dark
+        for level in (0, 45, 150):
+            image = np.full((5, 5, 3), level, np.uint8)
+            result, gain = lift_dark(image)
+            self.assertEqual(gain, 1)
+            self.assertIs(result, image)
+
+    def test_gain_targets_median(self):
+        from roadwatch import np, lift_dark
+        result, gain = lift_dark(np.full((5, 5, 3), 40, np.uint8))
+        self.assertEqual(gain, 2.5)
+        self.assertTrue((result == 100).all())

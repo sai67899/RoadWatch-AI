@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="225" viewBox="0 0 740 225">
+<rect width="740" height="225" fill="#102334"/>
+<g font-family="sans-serif" font-size="16" fill="#edf4ff">
+<text x="20" y="35" font-size="22">Uncorrected · synthetic dimming to 6% intensity</text>
+<text x="20" y="80">Frame</text>
+<text x="20" y="120">Visible person</text>
+<text x="20" y="160">YOLOX score</text>
+<text x="165" y="80" fill="#eef4ff">0</text>
+<text x="165" y="120" fill="#eef4ff">No</text>
+<text x="165" y="160" fill="#eef4ff">–</text>
+<text x="213" y="80" fill="#eef4ff">1</text>
+<text x="213" y="120" fill="#eef4ff">No</text>
+<text x="213" y="160" fill="#eef4ff">–</text>
+<text x="261" y="80" fill="#eef4ff">2</text>
+<text x="261" y="120" fill="#eef4ff">No</text>
+<text x="261" y="160" fill="#eef4ff">–</text>
+<text x="309" y="80" fill="#eef4ff">3</text>
+<text x="309" y="120" fill="#eef4ff">No</text>
+<text x="309" y="160" fill="#eef4ff">–</text>
+<text x="357" y="80" fill="#eef4ff">28</text>
+<text x="357" y="120" fill="#eef4ff">Yes</text>
+<text x="357" y="160" fill="#ffb462">–</text>
+<text x="405" y="80" fill="#eef4ff">29</text>
+<text x="405" y="120" fill="#eef4ff">Yes</text>
+<text x="405" y="160" fill="#ffb462">–</text>
+<text x="453" y="80" fill="#eef4ff">30</text>
+<text x="453" y="120" fill="#eef4ff">Yes</text>
+<text x="453" y="160" fill="#ffb462">–</text>
+<text x="501" y="80" fill="#eef4ff">31</text>
+<text x="501" y="120" fill="#eef4ff">Yes</text>
+<text x="501" y="160" fill="#ffb462">–</text>
+<text x="549" y="80" fill="#eef4ff">32</text>
+<text x="549" y="120" fill="#eef4ff">Yes</text>
+<text x="549" y="160" fill="#ffb462">–</text>
+<text x="597" y="80" fill="#eef4ff">33</text>
+<text x="597" y="120" fill="#eef4ff">Yes</text>
+<text x="597" y="160" fill="#ffb462">–</text>
+<text x="645" y="80" fill="#eef4ff">34</text>
+<text x="645" y="120" fill="#eef4ff">Yes</text>
+<text x="645" y="160" fill="#ffb462">–</text>
+<text x="693" y="80" fill="#eef4ff">35</text>
+<text x="693" y="120" fill="#eef4ff">Yes</text>
+<text x="693" y="160" fill="#ffb462">–</text>
+<text x="20" y="204">Dash = no accepted person box. Orange = mismatch with visual label.</text></g></svg>
