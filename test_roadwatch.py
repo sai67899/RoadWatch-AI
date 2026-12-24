@@ -93,3 +93,28 @@ class TrackingTests(unittest.TestCase):
         t.update(0, [box(0), box(64)])
         t.update(1, [box(8), box(56)])
         self.assertEqual(t.update(4, [box(32)])[0]["event"], "new")
+
+
+class RepeatTests(unittest.TestCase):
+    def setUp(self):
+        from roadwatch import RepeatMonitor, np
+        self.m = RepeatMonitor()
+        self.frame = np.zeros((4, 6, 3), dtype=np.uint8)
+
+    def test_delay_and_reset(self):
+        alerts = [self.m.observe(self.frame)["stale_suspected"] for _ in range(6)]
+        self.assertEqual(alerts, [False]*3 + [True]*3)
+        self.frame[0, 0, 0] = 1
+        self.assertEqual(self.m.observe(self.frame), dict(repeat_count=0, stale_suspected=False))
+        self.assertEqual(self.m.flagged, 3)
+
+    def test_overlay_does_not_mutate_reference(self):
+        original = self.frame.copy()
+        self.m.observe(self.frame)
+        self.frame[:] = 255
+        self.assertEqual(self.m.observe(original)["repeat_count"], 1)
+
+    def test_changing_pixels(self):
+        for i in range(12):
+            self.frame[1, 1] = i
+            self.assertFalse(self.m.observe(self.frame)["stale_suspected"])

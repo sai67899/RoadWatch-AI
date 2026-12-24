@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="300" viewBox="0 0 680 300">
+<rect width="680" height="300" fill="#102334"/>
+<g font-family="sans-serif" font-size="16" fill="#f3f7fc">
+<text x="20" y="34" font-size="22">Repeat monitor enabled · simulated camera stall</text>
+<text x="20" y="65">Frames 1–36 repeat frame 0. Live input resumes at 37.</text>
+<text x="20" y="107">Frame</text>
+<text x="20" y="150">Person on original</text>
+<text x="20" y="193">Person on input</text>
+<text x="20" y="236">Repeat warning</text>
+<text x="190" y="107" fill="#eef4ff">29</text>
+<text x="190" y="150" fill="#60dec6">Yes</text>
+<text x="190" y="193" fill="#b1bfd2">No</text>
+<text x="190" y="236" fill="#ffb75a">Yes</text>
+<text x="241" y="107" fill="#eef4ff">30</text>
+<text x="241" y="150" fill="#b1bfd2">No</text>
+<text x="241" y="193" fill="#b1bfd2">No</text>
+<text x="241" y="236" fill="#ffb75a">Yes</text>
+<text x="292" y="107" fill="#eef4ff">31</text>
+<text x="292" y="150" fill="#60dec6">Yes</text>
+<text x="292" y="193" fill="#b1bfd2">No</text>
+<text x="292" y="236" fill="#ffb75a">Yes</text>
+<text x="343" y="107" fill="#eef4ff">32</text>
+<text x="343" y="150" fill="#60dec6">Yes</text>
+<text x="343" y="193" fill="#b1bfd2">No</text>
+<text x="343" y="236" fill="#ffb75a">Yes</text>
+<text x="394" y="107" fill="#eef4ff">33</text>
+<text x="394" y="150" fill="#60dec6">Yes</text>
+<text x="394" y="193" fill="#b1bfd2">No</text>
+<text x="394" y="236" fill="#ffb75a">Yes</text>
+<text x="445" y="107" fill="#eef4ff">34</text>
+<text x="445" y="150" fill="#60dec6">Yes</text>
+<text x="445" y="193" fill="#b1bfd2">No</text>
+<text x="445" y="236" fill="#ffb75a">Yes</text>
+<text x="496" y="107" fill="#eef4ff">35</text>
+<text x="496" y="150" fill="#60dec6">Yes</text>
+<text x="496" y="193" fill="#b1bfd2">No</text>
+<text x="496" y="236" fill="#ffb75a">Yes</text>
+<text x="547" y="107" fill="#eef4ff">36</text>
+<text x="547" y="150" fill="#60dec6">Yes</text>
+<text x="547" y="193" fill="#b1bfd2">No</text>
+<text x="547" y="236" fill="#ffb75a">Yes</text>
+<text x="598" y="107" fill="#eef4ff">37</text>
+<text x="598" y="150" fill="#60dec6">Yes</text>
+<text x="598" y="193" fill="#60dec6">Yes</text>
+<text x="598" y="236" fill="#b1bfd2">No</text>
+<text x="20" y="279">Person rows show YOLOX outputs. Warnings flag identical pixels.</text></g></svg>

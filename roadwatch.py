@@ -83,6 +83,23 @@ def iou(a, b):
     return overlap / max(1, area(a)+area(b)-overlap)
 
 
+class RepeatMonitor:
+    """Report identical decoded images before overlays, without diagnosing cause."""
+    def __init__(self):
+        self.previous = None
+        self.repeats = 0
+        self.flagged = 0
+
+    def observe(self, frame):
+        same = self.previous is not None and np.array_equal(self.previous, frame)
+        self.repeats = self.repeats + 1 if same else 0
+        if not same:
+            self.previous = frame.copy()
+        suspect = self.repeats >= 3
+        self.flagged += int(suspect)
+        return dict(repeat_count=self.repeats, stale_suspected=suspect)
+
+
 class Tracker:
     def __init__(self, *, allow_weak_chains=True, motion_gap=False):
         self.motion_gap = motion_gap
@@ -182,10 +199,12 @@ def main():
     if not writer.isOpened():
         raise RuntimeError("MP4 writer unavailable")
     timings, counts, gaps = [], {}, 0
+    monitor = RepeatMonitor()
     continued = 0
     with (out/"events.jsonl").open("w") as log:
         while ok and (not args.frames or len(timings) < args.frames):
             n = len(timings)
+            quality = monitor.observe(frame)
             start = time.perf_counter()
             rows = tracker.update(n, detector.detect(frame), args.threshold if args.continue_at else 0.)
             ms = round((time.perf_counter()-start)*1000, 2)
@@ -206,16 +225,20 @@ def main():
                 cv.rectangle(frame,(left,top-23),(left+174,top),color,-1)
                 cv.putText(frame,title,(left+5,top-6),0,.5,(19,24,31),1,cv.LINE_AA)
             log.write(json.dumps(dict(frame=n,seconds=round(n/fps,3),latency_ms=ms,
-                                      objects=len(rows),detections=rows))+"\n")
+                                      objects=len(rows),detections=rows, **quality))+"\n")
             canvas = cv.copyMakeBorder(frame,54,0,0,0,cv.BORDER_CONSTANT,value=(40,29,19))
             cv.putText(canvas,"ROADWATCH", (16,35),0,.72,(149,245,83),2,cv.LINE_AA)
             cv.putText(canvas,f"{n/fps:06.2f}s     FRAME {n:04}     OBJECTS {len(rows)}",
                        (190,34),0,.56,(246,246,246),1,cv.LINE_AA)
+            if quality["stale_suspected"]:
+                cv.rectangle(canvas, (0, 0), (w-1, 53), (30, 42, 150), -1)
+                cv.putText(canvas, f"REPEATED IMAGE   /   FRAME {n}", (12, 34),
+                           0, .6, (255, 255, 255), 2, cv.LINE_AA)
             writer.write(canvas)
             ok, frame = cap.read()
     writer.release()
     cap.release()
-    summary = dict(frames=len(timings), threshold=args.threshold, tracks=tracker.count,
+    summary = dict(stale_suspected_frames=monitor.flagged, frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
     summary.update(motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
