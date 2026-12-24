@@ -160,3 +160,24 @@ class DarkInputTests(unittest.TestCase):
         result, gain = lift_dark(np.full((5, 5, 3), 40, np.uint8))
         self.assertEqual(gain, 2.5)
         self.assertTrue((result == 100).all())
+
+
+class ExposureTests(unittest.TestCase):
+    def test_legacy_boundary_and_smooth_option(self):
+        from roadwatch import np, lift_dark
+        inputs = [np.full((4, 4, 3), v, np.uint8) for v in (44, 45, 99, 100, 101)]
+        for mode, expected in [(False, [100, 45, 99, 100, 101]),
+                               (True, [100, 100, 100, 100, 101])]:
+            values = [int(lift_dark(f, continuous=mode)[0][0, 0, 0]) for f in inputs]
+            self.assertEqual(values, expected)
+
+    def test_continuous_uniform_ramp(self):
+        from roadwatch import np, lift_dark
+        previous = 0
+        for i in range(256):
+            image = np.full((4, 4, 3), i, np.uint8)
+            result, gain = lift_dark(image, continuous=True)
+            self.assertTrue(1 <= gain <= 8)
+            self.assertTrue((image == i).all())
+            self.assertGreaterEqual(int(result.min()), previous)
+            previous = int(result.min())

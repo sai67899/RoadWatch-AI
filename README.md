@@ -9,6 +9,7 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
 ## Where perception can fail
+- [A brighter frame turns darker at the detector](EXPOSURE.md). See how smoothing the gain affects pedestrian scores.
 - [A pedestrian disappears under simulated low exposure](DIM.md). Compare YOLOX scores with and without brightness correction.
 - [A moving clock hides a frozen view](CLOCK.md). Compare the same simulated outage with and without a timestamp exclusion.
 - [An empty frame hides a pedestrian during a simulated camera stall](STALL.md). Check for repeated images before trusting a quiet log.

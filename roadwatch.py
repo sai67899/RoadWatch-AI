@@ -34,11 +34,13 @@ def asset(name):
     return str(path)
 
 
-def lift_dark(frame):
+def lift_dark(frame, *, continuous=False):
     """Bounded global gain for dim uint8 BGR inputs, inference only."""
     gray = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
     median = float(np.median(gray))
-    if median >= 45 or median == 0:
+    # In continuous mode the gain reaches unity at the target itself.
+    cutoff = 100 if continuous else 45
+    if median >= cutoff or median == 0:
         return frame, 1.0
     gain = min(8.0, 100.0 / median)
     return cv.convertScaleAbs(frame, alpha=gain), gain
@@ -190,7 +192,10 @@ def main():
     parser.add_argument("video", nargs="?")
     parser.add_argument("--frames", type=int, default=0, help="0 processes full clip")
     parser.add_argument("--threshold", type=float, default=.35)
-    parser.add_argument("--lift-dark", action="store_true",
+    lighting = parser.add_mutually_exclusive_group()
+    lighting.add_argument("--normalize-dark", action="store_true",
+                          help="Extend bounded gain smoothly to median 100")
+    lighting.add_argument("--lift-dark", action="store_true",
                         help="Apply bounded gain to dark detector inputs only")
     parser.add_argument("--repeat-ignore", type=int, nargs=4, metavar=("X","Y","W","H"),
                         help="Exclude a fixed overlay from repeat checks only (pixels)")
@@ -234,7 +239,9 @@ def main():
             n = len(timings)
             quality = monitor.observe(frame)
             start = time.perf_counter()
-            image, gain = lift_dark(frame) if args.lift_dark else (frame, 1.0)
+            image, gain = frame, 1.0
+            if args.lift_dark or args.normalize_dark:
+                image, gain = lift_dark(frame, continuous=args.normalize_dark)
             quality["input_gain"] = round(gain, 4)
             rows = tracker.update(n, detector.detect(image), args.threshold if args.continue_at else 0.)
             ms = round((time.perf_counter()-start)*1000, 2)
@@ -271,7 +278,7 @@ def main():
     summary = dict(stale_suspected_frames=monitor.flagged, frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
-    summary.update(lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
+    summary.update(normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)
 

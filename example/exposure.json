@@ -1,0 +1,362 @@
+[
+  {
+    "frame": 0,
+    "person": false,
+    "median": 44,
+    "legacy": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0
+    }
+  },
+  {
+    "frame": 0,
+    "person": false,
+    "median": 45,
+    "legacy": {
+      "output": 45.0,
+      "gain": 1.0,
+      "score": 0
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2222,
+      "score": 0
+    }
+  },
+  {
+    "frame": 1,
+    "person": false,
+    "median": 44,
+    "legacy": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0
+    }
+  },
+  {
+    "frame": 1,
+    "person": false,
+    "median": 45,
+    "legacy": {
+      "output": 45.0,
+      "gain": 1.0,
+      "score": 0
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2222,
+      "score": 0
+    }
+  },
+  {
+    "frame": 2,
+    "person": false,
+    "median": 44,
+    "legacy": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0
+    }
+  },
+  {
+    "frame": 2,
+    "person": false,
+    "median": 45,
+    "legacy": {
+      "output": 45.0,
+      "gain": 1.0,
+      "score": 0
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2222,
+      "score": 0
+    }
+  },
+  {
+    "frame": 3,
+    "person": false,
+    "median": 44,
+    "legacy": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0
+    }
+  },
+  {
+    "frame": 3,
+    "person": false,
+    "median": 45,
+    "legacy": {
+      "output": 45.0,
+      "gain": 1.0,
+      "score": 0
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2222,
+      "score": 0
+    }
+  },
+  {
+    "frame": 28,
+    "person": true,
+    "median": 44,
+    "legacy": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0.8961
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0.8961
+    }
+  },
+  {
+    "frame": 28,
+    "person": true,
+    "median": 45,
+    "legacy": {
+      "output": 45.0,
+      "gain": 1.0,
+      "score": 0.893
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2222,
+      "score": 0.894
+    }
+  },
+  {
+    "frame": 29,
+    "person": true,
+    "median": 44,
+    "legacy": {
+      "output": 99.0,
+      "gain": 2.2727,
+      "score": 0.8602
+    },
+    "continuous": {
+      "output": 99.0,
+      "gain": 2.2727,
+      "score": 0.8602
+    }
+  },
+  {
+    "frame": 29,
+    "person": true,
+    "median": 45,
+    "legacy": {
+      "output": 45.0,
+      "gain": 1.0,
+      "score": 0.8694
+    },
+    "continuous": {
+      "output": 99.0,
+      "gain": 2.2222,
+      "score": 0.8521
+    }
+  },
+  {
+    "frame": 30,
+    "person": true,
+    "median": 44,
+    "legacy": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0.4646
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0.4646
+    }
+  },
+  {
+    "frame": 30,
+    "person": true,
+    "median": 45,
+    "legacy": {
+      "output": 45.0,
+      "gain": 1.0,
+      "score": 0.737
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2222,
+      "score": 0.4196
+    }
+  },
+  {
+    "frame": 31,
+    "person": true,
+    "median": 44,
+    "legacy": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0.8701
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0.8701
+    }
+  },
+  {
+    "frame": 31,
+    "person": true,
+    "median": 45,
+    "legacy": {
+      "output": 45.0,
+      "gain": 1.0,
+      "score": 0.8487
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2222,
+      "score": 0.8655
+    }
+  },
+  {
+    "frame": 32,
+    "person": true,
+    "median": 44,
+    "legacy": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0.8788
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0.8788
+    }
+  },
+  {
+    "frame": 32,
+    "person": true,
+    "median": 45,
+    "legacy": {
+      "output": 45.0,
+      "gain": 1.0,
+      "score": 0.858
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2222,
+      "score": 0.878
+    }
+  },
+  {
+    "frame": 33,
+    "person": true,
+    "median": 44,
+    "legacy": {
+      "output": 99.0,
+      "gain": 2.2727,
+      "score": 0.86
+    },
+    "continuous": {
+      "output": 99.0,
+      "gain": 2.2727,
+      "score": 0.86
+    }
+  },
+  {
+    "frame": 33,
+    "person": true,
+    "median": 45,
+    "legacy": {
+      "output": 45.0,
+      "gain": 1.0,
+      "score": 0.8528
+    },
+    "continuous": {
+      "output": 99.0,
+      "gain": 2.2222,
+      "score": 0.8591
+    }
+  },
+  {
+    "frame": 34,
+    "person": true,
+    "median": 44,
+    "legacy": {
+      "output": 99.0,
+      "gain": 2.2727,
+      "score": 0.83
+    },
+    "continuous": {
+      "output": 99.0,
+      "gain": 2.2727,
+      "score": 0.83
+    }
+  },
+  {
+    "frame": 34,
+    "person": true,
+    "median": 45,
+    "legacy": {
+      "output": 45.0,
+      "gain": 1.0,
+      "score": 0.8008
+    },
+    "continuous": {
+      "output": 99.0,
+      "gain": 2.2222,
+      "score": 0.8173
+    }
+  },
+  {
+    "frame": 35,
+    "person": true,
+    "median": 44,
+    "legacy": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0.8965
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2727,
+      "score": 0.8965
+    }
+  },
+  {
+    "frame": 35,
+    "person": true,
+    "median": 45,
+    "legacy": {
+      "output": 45.0,
+      "gain": 1.0,
+      "score": 0.8731
+    },
+    "continuous": {
+      "output": 100.0,
+      "gain": 2.2222,
+      "score": 0.8953
+    }
+  }
+]
