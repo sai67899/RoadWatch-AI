@@ -95,9 +95,23 @@ def iou(a, b):
     return overlap / max(1, area(a)+area(b)-overlap)
 
 
-def near_black(frame):
-    """Strict full-frame check on decoded uint8 BGR, before any gain."""
-    return int(frame.max()) <= 4
+def exclude_overlay(frame, rect):
+    """Mask a private copy for the selected diagnostic only."""
+    if rect is None:
+        return frame
+    x, y, w, h = rect
+    height, width = frame.shape[:2]
+    if (min(x, y) < 0 or min(w, h) <= 0 or x+w > width or
+            y+h > height or w*h == width*height):
+        raise ValueError("Overlay must be inside and smaller than the frame")
+    masked = frame.copy()
+    masked[y:y+h, x:x+w] = 0
+    return masked
+
+
+def near_black(frame, ignore=None):
+    """Strict unmasked check on decoded uint8 BGR, before any gain."""
+    return int(exclude_overlay(frame, ignore).max()) <= 4
 
 
 class RepeatMonitor:
@@ -109,15 +123,7 @@ class RepeatMonitor:
         self.flagged = 0
 
     def observe(self, frame):
-        if self.ignore is not None:
-            x, y, w, h = self.ignore
-            height, width = frame.shape[:2]
-            if (min(x, y) < 0 or min(w, h) <= 0 or x+w > width or
-                    y+h > height or w*h == width*height):
-                raise ValueError("Repeat exclusion must be inside and smaller than the frame")
-            # Mask a private copy only. Detection still sees the full image.
-            frame = frame.copy()
-            frame[y:y+h, x:x+w] = 0
+        frame = exclude_overlay(frame, self.ignore)
         same = self.previous is not None and np.array_equal(self.previous, frame)
         self.repeats = self.repeats + 1 if same else 0
         if not same:
@@ -222,6 +228,8 @@ def main():
                           help="Extend bounded gain smoothly to median 100")
     lighting.add_argument("--lift-dark", action="store_true",
                         help="Apply bounded gain to dark detector inputs only")
+    parser.add_argument("--blackout-ignore", type=int, nargs=4, metavar=("X","Y","W","H"),
+                        help="Exclude a fixed overlay from near-black checks only (pixels)")
     parser.add_argument("--repeat-ignore", type=int, nargs=4, metavar=("X","Y","W","H"),
                         help="Exclude a fixed overlay from repeat checks only (pixels)")
     parser.add_argument("--motion-gap", action="store_true",
@@ -245,6 +253,7 @@ def main():
         parser.error("Cannot decode input video")
     try:
         RepeatMonitor(args.repeat_ignore).observe(frame)
+        exclude_overlay(frame, args.blackout_ignore)
     except ValueError as error:
         parser.error(str(error))
     detector, tracker = Detector(args.continue_at or args.threshold), Tracker(
@@ -264,7 +273,7 @@ def main():
         while ok and (not args.frames or len(timings) < args.frames):
             n = len(timings)
             quality = monitor.observe(frame)
-            quality["near_black"] = near_black(frame)
+            quality["near_black"] = near_black(frame, args.blackout_ignore)
             black_frames += int(quality["near_black"])
             start = time.perf_counter()
             image, gain = frame, 1.0
@@ -307,7 +316,7 @@ def main():
     summary = dict(near_black_frames=black_frames, stale_suspected_frames=monitor.flagged, frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
-    summary.update(normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
+    summary.update(blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)
 

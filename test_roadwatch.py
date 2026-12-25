@@ -217,3 +217,23 @@ class BlackoutTests(unittest.TestCase):
             frame = np.full((8, 8, 3), level, np.uint8)
             self.assertFalse(monitor.observe(frame)["stale_suspected"])
             self.assertEqual(near_black(frame), level <= 4)
+
+
+class BlackoutOverlayTests(unittest.TestCase):
+    def test_mask_is_local_and_non_destructive(self):
+        from roadwatch import near_black, np
+        frame = np.zeros((6, 10, 3), np.uint8)
+        frame[1:3, 2:6] = 255
+        region = (2, 1, 4, 2)
+        original = frame.copy()
+        self.assertTrue(near_black(frame, region))
+        np.testing.assert_array_equal(frame, original)
+        self.assertFalse(near_black(frame))
+        frame[2, 6, 0] = 5
+        self.assertFalse(near_black(frame, region))
+
+    def test_invalid_blackout_regions(self):
+        from roadwatch import near_black, np
+        for rect in [(0, 0, 4, 4), (-1, 0, 2, 2), (0, 0, 0, 2), (2, 2, 3, 1)]:
+            with self.assertRaises(ValueError):
+                near_black(np.zeros((4, 4, 3), np.uint8), rect)
