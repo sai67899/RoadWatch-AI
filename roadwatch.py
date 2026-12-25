@@ -144,6 +144,28 @@ class Tracker:
                 matches.append(k)
         return matches[0] if len(matches) == 1 else None
 
+    def _ordered(self, frame, detections, threshold, available):
+        weak = []
+        for detection in sorted(detections, key=lambda d: -d[1]):
+            if detection[1] >= threshold:
+                yield detection
+            else:
+                weak.append(detection)
+
+        # Strong assignments have consumed their tracks. Rank weak proposals
+        # by continuity with remaining eligible tracks, then by score.
+        def continuity(detection):
+            label, _, box = detection
+            return max((iou(box, self.active[k][1]) for k in available
+                        if self._eligible(k, label, frame, True)), default=0)
+
+        yield from sorted(weak, key=continuity, reverse=True)
+
+    def _eligible(self, key, label, frame, weak):
+        kind, _, seen, was_weak = self.active[key]
+        return kind == label and (not weak or (
+            seen == frame - 1 and (self.allow_weak_chains or not was_weak)))
+
     def update(self, frame, detections, threshold=0.):
         self.active = {k:v for k,v in self.active.items() if frame-v[2] <= 4}
         self.velocity = {k:v for k,v in self.velocity.items() if k in self.active}
@@ -152,12 +174,10 @@ class Tracker:
         # Strong matches get first choice. A weak box can only continue a
         # same-class track from the previous frame. Require fresh strong
         # evidence before another weak match when the optional limit is enabled.
-        for label, score, box in sorted(detections, key=lambda d: -d[1]):
+        for label, score, box in self._ordered(frame, detections, threshold, available):
             weak = score < threshold
             candidates = [(iou(box, self.active[k][1]), k) for k in available
-                          if self.active[k][0] == label and
-                          (not weak or (self.active[k][2] == frame-1 and
-                           (self.allow_weak_chains or not self.active[k][3])))]
+                          if self._eligible(k, label, frame, weak)]
             overlap, key = max(candidates, default=(0, 0))
             if weak and overlap < .5:
                 continue

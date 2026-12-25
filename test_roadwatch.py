@@ -181,3 +181,22 @@ class ExposureTests(unittest.TestCase):
             self.assertTrue((image == i).all())
             self.assertGreaterEqual(int(result.min()), previous)
             previous = int(result.min())
+
+
+class WeakCompetitionTests(unittest.TestCase):
+    def choose(self, boxes):
+        tracker = Tracker()
+        tracker.update(0, [("person", .9, [20, 0, 40, 30])])
+        return tracker.update(1, boxes, .35)
+
+    def test_closer_weak_wins_in_either_order(self):
+        near = ("person", .21, [22, 0, 42, 30])
+        far = ("person", .32, [14, 0, 34, 30])
+        for boxes in ([near, far], [far, near]):
+            row, = self.choose(boxes)
+            self.assertEqual((row["track"], row["box"]), (1, near[2]))
+
+    def test_equal_overlap_uses_score(self):
+        row, = self.choose([("person", .21, [24, 0, 44, 30]),
+                            ("person", .32, [16, 0, 36, 30])])
+        self.assertEqual(row["score"], .32)
