@@ -156,12 +156,35 @@ class Tracker:
         return matches[0] if len(matches) == 1 else None
 
     def _ordered(self, frame, detections, threshold, available):
-        weak = []
+        weak, strong = [], []
+        sole = {}
+        counts = {}
         for detection in sorted(detections, key=lambda d: -d[1]):
-            if detection[1] >= threshold:
-                yield detection
-            else:
+            label, score, box = detection
+            if score < threshold:
                 weak.append(detection)
+                continue
+            counts[label] = counts.get(label, 0) + 1
+            matches = [(iou(box, self.active[k][1]), k) for k in available
+                       if self.active[k][0] == label]
+            viable = [(v, k) for v, k in matches if v >= .25]
+            if len(viable) == 1:
+                value, key = viable[0]
+                sole[key] = max(value, sole.get(key, 0))
+            strong.append((detection, viable))
+
+        # Give a tighter sole claimant first choice when the competing
+        # detection has a second fresh match. Keep score order otherwise.
+        deferred = []
+        for detection, viable in strong:
+            if (counts[detection[0]] == 2 and len(viable) == 2 and
+                    all(self.active[k][2] == frame-1 for _, k in viable)):
+                value, key = max(viable)
+                if sole.get(key, 0) > value:
+                    deferred.append(detection)
+                    continue
+            yield detection
+        yield from deferred
 
         # Strong assignments have consumed their tracks. Rank weak proposals
         # by continuity with remaining eligible tracks, then by score.

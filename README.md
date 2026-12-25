@@ -9,6 +9,7 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
 ## Where perception can fail
+- [Two walkers get three IDs](PAIR.md). See how competing matches distort motion history.
 - [A bright timer hides a blackout during a crossing](TIMER.md). Compare warnings with and without a fixed overlay exclusion.
 - [The pedestrian disappears when the camera goes dark](BLACKOUT.md). See why changing black levels defeat repeat checks.
 - [Two weak boxes compete for one pedestrian track](COMPETITION.md). See why the higher score can point the wrong way.
@@ -46,7 +47,7 @@ After setup, run the comparison from the repository root.
 python roadwatch.py --frames 200 --continue-at 0.15 --out runs/continued
 ```
 
-High-scoring detections match first. A weaker candidate must overlap an unmatched same-class box from the previous frame by at least 0.50 IoU. It cannot start a track or revive an expired ID. A weak match can prolong a false track, so review the original score and the continued_low event before relying on it.
+Strong detections match before weak ones. [Paired strong detections](PAIR.md) may trade priority based on overlap. A weaker candidate must overlap an unmatched same-class box from the previous frame by at least 0.50 IoU. It cannot start a track or revive an expired ID. A weak match can prolong a false track, so review the original score and the continued_low event before relying on it.
 
 The [second-pass log](example/continued.jsonl) contains one weak match in 200 frames. Both modes created three track IDs. Only frame 30 and the subsequent event label on frame 31 changed in the detection records. This is a single-clip example, without a labeled precision or recall evaluation.
 
@@ -104,7 +105,7 @@ Each run replaces the files in its output directory. Use a new directory to comp
 ## What happens
 
 1. OpenCV DNN runs pretrained [YOLOX from OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/object_detection_yolox) at 640 × 640. The program decodes the outputs, filters by objectness × class score, and removes overlapping duplicates within each class. Labels cover people, bicycles, cars, motorcycles, buses and trucks.
-2. A simple tracker assigns each detection to the best available same-class box with intersection over union of at least 0.25. Tracks survive up to three missing frames. A return after a short gap is flagged for review.
+2. A simple tracker assigns each detection to the best available same-class box with intersection over union of at least 0.25. When two strong detections compete, the tighter single match can go first. Tracks survive up to three missing frames. A return after a short gap is flagged for review.
 3. review.mp4 shows predicted boxes, track IDs and scores. events.jsonl contains one record per frame including empty frames, source time in seconds, processing latency and pixel boxes [left, top, right, bottom]. summary.json aggregates detections and timing. Latency excludes video decoding, rendering and writing.
 
 ## Splunk investigation

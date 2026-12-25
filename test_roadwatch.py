@@ -237,3 +237,17 @@ class BlackoutOverlayTests(unittest.TestCase):
         for rect in [(0, 0, 4, 4), (-1, 0, 2, 2), (0, 0, 0, 2), (2, 2, 3, 1)]:
             with self.assertRaises(ValueError):
                 near_black(np.zeros((4, 4, 3), np.uint8), rect)
+
+
+class PairTests(unittest.TestCase):
+    def test_competing_walkers(self):
+        import roadwatch
+        from pair_replay import pair
+        for left in range(14, 19):
+            for reverse in (True, False):
+                self.assertEqual(pair(roadwatch, left, 27, reverse), [1, 2])
+
+    def test_looser_sole_claim_does_not_displace_better_match(self):
+        import roadwatch
+        from pair_replay import pair
+        self.assertEqual(pair(roadwatch, 10, 27), [3, 1])
