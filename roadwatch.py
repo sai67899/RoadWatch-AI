@@ -95,6 +95,11 @@ def iou(a, b):
     return overlap / max(1, area(a)+area(b)-overlap)
 
 
+def near_black(frame):
+    """Strict full-frame check on decoded uint8 BGR, before any gain."""
+    return int(frame.max()) <= 4
+
+
 class RepeatMonitor:
     """Report identical decoded images before overlays, without diagnosing cause."""
     def __init__(self, ignore=None):
@@ -253,11 +258,14 @@ def main():
         raise RuntimeError("MP4 writer unavailable")
     timings, counts, gaps = [], {}, 0
     monitor = RepeatMonitor(args.repeat_ignore)
+    black_frames = 0
     continued = 0
     with (out/"events.jsonl").open("w") as log:
         while ok and (not args.frames or len(timings) < args.frames):
             n = len(timings)
             quality = monitor.observe(frame)
+            quality["near_black"] = near_black(frame)
+            black_frames += int(quality["near_black"])
             start = time.perf_counter()
             image, gain = frame, 1.0
             if args.lift_dark or args.normalize_dark:
@@ -287,15 +295,16 @@ def main():
             cv.putText(canvas,"ROADWATCH", (16,35),0,.72,(149,245,83),2,cv.LINE_AA)
             cv.putText(canvas,f"{n/fps:06.2f}s     FRAME {n:04}     OBJECTS {len(rows)}",
                        (190,34),0,.56,(246,246,246),1,cv.LINE_AA)
-            if quality["stale_suspected"]:
+            if quality["stale_suspected"] or quality["near_black"]:
+                warning = "NEAR BLACK" if quality["near_black"] else "REPEATED IMAGE"
                 cv.rectangle(canvas, (0, 0), (w-1, 53), (30, 42, 150), -1)
-                cv.putText(canvas, f"REPEATED IMAGE   /   FRAME {n}", (12, 34),
+                cv.putText(canvas, f"{warning}   /   FRAME {n}", (12, 34),
                            0, .6, (255, 255, 255), 2, cv.LINE_AA)
             writer.write(canvas)
             ok, frame = cap.read()
     writer.release()
     cap.release()
-    summary = dict(stale_suspected_frames=monitor.flagged, frames=len(timings), threshold=args.threshold, tracks=tracker.count,
+    summary = dict(near_black_frames=black_frames, stale_suspected_frames=monitor.flagged, frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
     summary.update(normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)

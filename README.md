@@ -9,6 +9,7 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
 ## Where perception can fail
+- [The pedestrian disappears when the camera goes dark](BLACKOUT.md). See why changing black levels defeat repeat checks.
 - [Two weak boxes compete for one pedestrian track](COMPETITION.md). See why the higher score can point the wrong way.
 - [A brighter frame turns darker at the detector](EXPOSURE.md). See how smoothing the gain affects pedestrian scores.
 - [A pedestrian disappears under simulated low exposure](DIM.md). Compare YOLOX scores with and without brightness correction.

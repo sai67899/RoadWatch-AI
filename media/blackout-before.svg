@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300">
+<rect width="760" height="300" fill="#102334"/>
+<g font-family="sans-serif" font-size="17" fill="white">
+<text x="22" y="35">BEFORE · Intel sample with simulated blackout · 1 = yes, 0 = no</text>
+<text x="22" y="81">Frame</text>
+<text x="245" y="81" fill="#84e7d6" text-anchor="middle">28</text>
+<text x="310" y="81" fill="#84e7d6" text-anchor="middle">29</text>
+<text x="375" y="81" fill="#ffb471" text-anchor="middle">30</text>
+<text x="440" y="81" fill="#ffb471" text-anchor="middle">31</text>
+<text x="505" y="81" fill="#ffb471" text-anchor="middle">32</text>
+<text x="570" y="81" fill="#ffb471" text-anchor="middle">33</text>
+<text x="635" y="81" fill="#84e7d6" text-anchor="middle">34</text>
+<text x="700" y="81" fill="#84e7d6" text-anchor="middle">35</text>
+<text x="22" y="125">Peak channel value</text>
+<text x="245" y="125" fill="#84e7d6" text-anchor="middle">242</text>
+<text x="310" y="125" fill="#84e7d6" text-anchor="middle">254</text>
+<text x="375" y="125" fill="#ffb471" text-anchor="middle">0</text>
+<text x="440" y="125" fill="#ffb471" text-anchor="middle">2</text>
+<text x="505" y="125" fill="#ffb471" text-anchor="middle">1</text>
+<text x="570" y="125" fill="#ffb471" text-anchor="middle">4</text>
+<text x="635" y="125" fill="#84e7d6" text-anchor="middle">246</text>
+<text x="700" y="125" fill="#84e7d6" text-anchor="middle">246</text>
+<text x="22" y="169">Injected outage</text>
+<text x="245" y="169" fill="#84e7d6" text-anchor="middle">0</text>
+<text x="310" y="169" fill="#84e7d6" text-anchor="middle">0</text>
+<text x="375" y="169" fill="#ffb471" text-anchor="middle">1</text>
+<text x="440" y="169" fill="#ffb471" text-anchor="middle">1</text>
+<text x="505" y="169" fill="#ffb471" text-anchor="middle">1</text>
+<text x="570" y="169" fill="#ffb471" text-anchor="middle">1</text>
+<text x="635" y="169" fill="#84e7d6" text-anchor="middle">0</text>
+<text x="700" y="169" fill="#84e7d6" text-anchor="middle">0</text>
+<text x="22" y="213">YOLOX person count</text>
+<text x="245" y="213" fill="#84e7d6" text-anchor="middle">1</text>
+<text x="310" y="213" fill="#84e7d6" text-anchor="middle">1</text>
+<text x="375" y="213" fill="#ffb471" text-anchor="middle">0</text>
+<text x="440" y="213" fill="#ffb471" text-anchor="middle">0</text>
+<text x="505" y="213" fill="#ffb471" text-anchor="middle">0</text>
+<text x="570" y="213" fill="#ffb471" text-anchor="middle">0</text>
+<text x="635" y="213" fill="#84e7d6" text-anchor="middle">1</text>
+<text x="700" y="213" fill="#84e7d6" text-anchor="middle">1</text>
+<text x="22" y="257">Review warning</text>
+<text x="245" y="257" fill="#84e7d6" text-anchor="middle">0</text>
+<text x="310" y="257" fill="#84e7d6" text-anchor="middle">0</text>
+<text x="375" y="257" fill="#ffb471" text-anchor="middle">0</text>
+<text x="440" y="257" fill="#ffb471" text-anchor="middle">0</text>
+<text x="505" y="257" fill="#ffb471" text-anchor="middle">0</text>
+<text x="570" y="257" fill="#ffb471" text-anchor="middle">0</text>
+<text x="635" y="257" fill="#84e7d6" text-anchor="middle">0</text>
+<text x="700" y="257" fill="#84e7d6" text-anchor="middle">0</text>
+</g></svg>

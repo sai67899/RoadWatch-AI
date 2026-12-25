@@ -200,3 +200,20 @@ class WeakCompetitionTests(unittest.TestCase):
         row, = self.choose([("person", .21, [24, 0, 44, 30]),
                             ("person", .32, [16, 0, 36, 30])])
         self.assertEqual(row["score"], .32)
+
+
+class BlackoutTests(unittest.TestCase):
+    def test_boundary_all_channels(self):
+        from roadwatch import near_black, np
+        image = np.full((8, 8, 3), 4, np.uint8)
+        self.assertTrue(near_black(image))
+        image[0, 0, 2] = 5
+        self.assertFalse(near_black(image))
+
+    def test_changing_black_levels_and_recovery(self):
+        from roadwatch import near_black, RepeatMonitor, np
+        monitor = RepeatMonitor()
+        for level in (0, 2, 1, 4, 3, 100):
+            frame = np.full((8, 8, 3), level, np.uint8)
+            self.assertFalse(monitor.observe(frame)["stale_suspected"])
+            self.assertEqual(near_black(frame), level <= 4)
