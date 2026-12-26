@@ -9,6 +9,7 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
 ## Where perception can fail
+- [A weak score starts a pedestrian track](SCORE.md). See how rounding changed the decision.
 - [One pedestrian, zero or two boxes](EDGE.md). How image padding changed which detections survived.
 - [A distant walker changes two other IDs](GROUP.md). Test whether unrelated pedestrians affect a local match.
 - [Two walkers get three IDs](PAIR.md). See how competing matches distort motion history.
@@ -49,7 +50,7 @@ After setup, run the comparison from the repository root.
 python roadwatch.py --frames 200 --continue-at 0.15 --out runs/continued
 ```
 
-Strong detections match before weak ones. [Paired strong detections](PAIR.md) may trade priority based on overlap. A weaker candidate must overlap an unmatched same-class box from the previous frame by at least 0.50 IoU. It cannot start a track or revive an expired ID. A weak match can prolong a false track, so review the original score and the continued_low event before relying on it.
+Strong detections match before weak ones. New events.jsonl logs preserve detector precision. Older examples show rounded scores. [Paired strong detections](PAIR.md) may trade priority based on overlap. A weaker candidate must overlap an unmatched same-class box from the previous frame by at least 0.50 IoU. It cannot start a track or revive an expired ID. A weak match can prolong a false track, so review the original score and the continued_low event before relying on it.
 
 The [second-pass log](example/continued.jsonl) contains one weak match in 200 frames. Both modes created three track IDs. Only frame 30 and the subsequent event label on frame 31 changed in the detection records. This is a single-clip example, without a labeled precision or recall evaluation.
 

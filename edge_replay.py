@@ -6,9 +6,9 @@ import numpy as np
 import roadwatch
 
 
-def decode(module, proposals):
+def decode(module, proposals, threshold=.35):
     detector = module.Detector.__new__(module.Detector)
-    detector.threshold = .35
+    detector.threshold = threshold
     detector.grid = np.zeros((len(proposals), 2))
     detector.stride = np.full((len(proposals), 1), 8)
     raw = np.zeros((1, len(proposals), 85), np.float32)

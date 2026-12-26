@@ -90,7 +90,7 @@ class Detector:
             for i in ids[np.asarray(keep, dtype=int).ravel()]:
                 x, y, bw, bh = boxes[i].tolist()
                 box = [x, y, x+bw, y+bh]
-                results.append((label, round(float(scores[i]), 4), box))
+                results.append((label, float(scores[i]), box))
         return sorted(results, key=lambda d: -d[1])
 
 

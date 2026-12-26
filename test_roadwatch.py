@@ -277,15 +277,18 @@ class EdgeSuppressionTests(unittest.TestCase):
         import roadwatch
         from edge_replay import boundary, decode
         for h in (40, 80, 100, 120, 140):
-            self.assertEqual(decode(roadwatch, boundary(h)),
-                             [("person", .9, [100, 280, 120, 320])])
+            (label, score, box), = decode(roadwatch, boundary(h))
+            self.assertEqual((label, box), ("person", [100, 280, 120, 320]))
+            self.assertAlmostEqual(score, .9)
 
     def test_padding_only_cannot_suppress_visible_box(self):
         import roadwatch
         from edge_replay import decode
         rows = decode(roadwatch, [(100, 320, 20, 80, .95, 0),
                                   (100, 280, 20, 120, .8, 0)])
-        self.assertEqual(rows, [("person", .8, [100, 280, 120, 320])])
+        (label, score, box), = rows
+        self.assertEqual((label, box), ("person", [100, 280, 120, 320]))
+        self.assertAlmostEqual(score, .8)
 
     def test_neighbors_and_other_classes_survive(self):
         import roadwatch
@@ -294,3 +297,20 @@ class EdgeSuppressionTests(unittest.TestCase):
                                   (119, 280, 20, 40, .8, 0),
                                   (100, 280, 20, 40, .7, 1)])
         self.assertEqual([r[0] for r in rows], ["person", "person", "bicycle"])
+
+
+class ScorePrecisionTests(unittest.TestCase):
+    def test_new_track_uses_unrounded_score(self):
+        import roadwatch
+        from score_replay import probe, SCORES
+        for score in SCORES:
+            self.assertEqual(bool(probe(roadwatch, score)), score >= .35)
+        # Rounding down can also hide a valid start at custom thresholds.
+        self.assertTrue(probe(roadwatch, .35004, threshold=.35003))
+
+    def test_subthreshold_match_stays_weak(self):
+        import roadwatch
+        from score_replay import probe
+        row, = probe(roadwatch, .34999, previous=True)
+        self.assertEqual((row["track"], row["event"]), (1, "continued_low"))
+        self.assertLess(row["score"], .35)

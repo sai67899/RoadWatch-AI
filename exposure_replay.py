@@ -31,7 +31,7 @@ def sweep():
                 image, gain = lift_dark(dim, continuous=mode == "continuous")
                 people = [score for label, score, _ in model.detect(image) if label == "person"]
                 row[mode] = dict(output=level(image), gain=round(gain, 4),
-                                 score=max(people, default=0))
+                                 score=round(max(people, default=0), 4))
             rows.append(row)
             print(row, flush=True)
     cap.release()
