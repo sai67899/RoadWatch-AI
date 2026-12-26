@@ -314,3 +314,21 @@ class ScorePrecisionTests(unittest.TestCase):
         row, = probe(roadwatch, .34999, previous=True)
         self.assertEqual((row["track"], row["event"]), (1, "continued_low"))
         self.assertLess(row["score"], .35)
+
+
+class BicycleTieTests(unittest.TestCase):
+    def test_assignment_independent_of_initial_score_order(self):
+        import roadwatch
+        from bike_replay import ride
+        for reverse in (False, True):
+            for step in range(8, 16):
+                rows = ride(roadwatch, step, reverse)
+                self.assertEqual(rows[0]["track"], rows[-1]["track"])
+                self.assertEqual(rows[-1]["event"], "tracked")
+
+    def test_strictly_better_overlap_still_wins(self):
+        import roadwatch
+        from bike_replay import ride
+        row = ride(roadwatch, offset=1)[-1]
+        self.assertEqual((row["track"], row["event"]), (2, "reacquired"))
+        self.assertEqual(ride(roadwatch, offset=-1, reverse=True)[-1]["track"], 2)

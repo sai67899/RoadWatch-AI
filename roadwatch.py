@@ -221,7 +221,9 @@ class Tracker:
             weak = score < threshold
             candidates = [(iou(box, self.active[k][1]), k) for k in available
                           if self._eligible(k, label, frame, weak)]
-            overlap, key = max(candidates, default=(0, 0))
+            # On exact overlap ties prefer the most recent observation.
+            overlap, key = max(candidates, default=(0, 0), key=lambda match: (
+                match[0], self.active[match[1]][2], match[1]))
             if weak and overlap < .5:
                 continue
             recovered = None

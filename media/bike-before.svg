@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="320">
+<rect width="740" height="320" fill="#102334"/>
+<g font-family="sans-serif" font-size="16" fill="white">
+<text x="20" y="35">BEFORE · Synthetic bicycle tracks · horizontal position in pixels</text>
+<text x="20" y="80">Frame 0 · true ID 1</text>
+<rect x="270" y="60" width="200" height="30" fill="#8adecf"/>
+<text x="280" y="80" fill="#102334">ID 1   [16, 56]</text>
+<text x="20" y="136">Frame 0 · true ID 2</text>
+<rect x="450" y="116" width="200" height="30" fill="#8adecf"/>
+<text x="460" y="136" fill="#102334">ID 2   [52, 92]</text>
+<text x="20" y="192">Frame 1 · true ID 1</text>
+<rect x="330" y="172" width="200" height="30" fill="#8adecf"/>
+<text x="340" y="192" fill="#102334">ID 1   [28, 68]</text>
+<text x="20" y="248">Frame 2 · true ID 1</text>
+<rect x="390" y="228" width="200" height="30" fill="#ffb470"/>
+<text x="400" y="248" fill="#102334">ID 2   [40, 80]</text>
+<text x="20" y="301">Bicycle 2 is hidden after frame 0.</text>
+</g></svg>
