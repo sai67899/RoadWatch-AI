@@ -9,6 +9,7 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
 ## Where perception can fail
+- [One pedestrian, zero or two boxes](EDGE.md). How image padding changed which detections survived.
 - [A distant walker changes two other IDs](GROUP.md). Test whether unrelated pedestrians affect a local match.
 - [Two walkers get three IDs](PAIR.md). See how competing matches distort motion history.
 - [A bright timer hides a blackout during a crossing](TIMER.md). Compare warnings with and without a fixed overlay exclusion.
@@ -105,7 +106,7 @@ Each run replaces the files in its output directory. Use a new directory to comp
 
 ## What happens
 
-1. OpenCV DNN runs pretrained [YOLOX from OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/object_detection_yolox) at 640 × 640. The program decodes the outputs, filters by objectness × class score, and removes overlapping duplicates within each class. Labels cover people, bicycles, cars, motorcycles, buses and trucks.
+1. OpenCV DNN runs pretrained [YOLOX from OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/object_detection_yolox) at 640 × 640. The program decodes the outputs, filters by objectness × class score, clips boxes to visible pixels and removes overlapping duplicates within each class. Labels cover people, bicycles, cars, motorcycles, buses and trucks.
 2. A simple tracker assigns each detection to the best available same-class box with intersection over union of at least 0.25. When an isolated pair of strong detections competes, the tighter single match can go first. Tracks survive up to three missing frames. A return after a short gap is flagged for review.
 3. review.mp4 shows predicted boxes, track IDs and scores. events.jsonl contains one record per frame including empty frames, source time in seconds, processing latency and pixel boxes [left, top, right, bottom]. summary.json aggregates detections and timing. Latency excludes video decoding, rendering and writing.
 

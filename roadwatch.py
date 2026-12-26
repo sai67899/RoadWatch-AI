@@ -73,18 +73,24 @@ class Detector:
         centers = (raw[:, :2] + self.grid) * self.stride / scale
         sizes = np.exp(raw[:, 2:4]) * self.stride / scale
         boxes = np.column_stack((centers - sizes/2, sizes)).round().astype(int)
+        # Compare visible areas only. Padding can make duplicate proposals
+        # look distinct, and a padding-only box must never win suppression.
+        bounds = (w, h)
+        ends = np.clip(boxes[:, :2] + boxes[:, 2:], 0, bounds)
+        boxes[:, :2] = np.clip(boxes[:, :2], 0, bounds)
+        boxes[:, 2:] = ends - boxes[:, :2]
+        visible = (boxes[:, 2:] > 0).all(axis=1)
         results = []
         for category, label in LABELS.items():
-            ids = np.where((classes == category) & (scores > self.threshold))[0]
+            ids = np.where(visible & (classes == category) & (scores > self.threshold))[0]
             if not len(ids):
                 continue
             keep = cv.dnn.NMSBoxes(boxes[ids].tolist(), scores[ids].tolist(),
                                    self.threshold, 0.45)
             for i in ids[np.asarray(keep, dtype=int).ravel()]:
                 x, y, bw, bh = boxes[i].tolist()
-                box = [max(x,0), max(y,0), min(x+bw,w), min(y+bh,h)]
-                if box[2] > box[0] and box[3] > box[1]:
-                    results.append((label, round(float(scores[i]), 4), box))
+                box = [x, y, x+bw, y+bh]
+                results.append((label, round(float(scores[i]), 4), box))
         return sorted(results, key=lambda d: -d[1])
 
 

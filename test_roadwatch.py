@@ -270,3 +270,27 @@ class IsolatedPairTests(unittest.TestCase):
         rows = t.update(1, [box(14, .70), box(27, .92), box(38, .80)])
         self.assertEqual([(r["box"][0], r["track"]) for r in rows],
                          [(27, 1), (38, 2), (14, 3)])
+
+
+class EdgeSuppressionTests(unittest.TestCase):
+    def test_same_visible_box(self):
+        import roadwatch
+        from edge_replay import boundary, decode
+        for h in (40, 80, 100, 120, 140):
+            self.assertEqual(decode(roadwatch, boundary(h)),
+                             [("person", .9, [100, 280, 120, 320])])
+
+    def test_padding_only_cannot_suppress_visible_box(self):
+        import roadwatch
+        from edge_replay import decode
+        rows = decode(roadwatch, [(100, 320, 20, 80, .95, 0),
+                                  (100, 280, 20, 120, .8, 0)])
+        self.assertEqual(rows, [("person", .8, [100, 280, 120, 320])])
+
+    def test_neighbors_and_other_classes_survive(self):
+        import roadwatch
+        from edge_replay import decode
+        rows = decode(roadwatch, [(100, 280, 20, 120, .9, 0),
+                                  (119, 280, 20, 40, .8, 0),
+                                  (100, 280, 20, 40, .7, 1)])
+        self.assertEqual([r[0] for r in rows], ["person", "person", "bicycle"])
