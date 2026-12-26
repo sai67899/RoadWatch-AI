@@ -12,7 +12,7 @@ The right box scores 0.92. Its overlap with the previous left box is 0.481 versu
 
 ![Frame 1 preserves IDs 1 and 2 at the same coordinates](media/pair-after.svg)
 
-With exactly two strong detections of a class, the tracker can defer a box with two eligible tracks from the previous frame. The other box must have only one eligible track and overlap it more than the competing box does. Weak proposals still go last.
+With two strong detections forming an [isolated pair](GROUP.md), the tracker can defer a box with two eligible tracks from the previous frame. The other box must have only one eligible track and overlap it more than the competing box does. Weak proposals still go last.
 
 Source · [RoadWatch synthetic boxes and actual tracker outputs](pair_replay.py). Both plots use the same ground truth. Bars show horizontal extent, with vertical extent 0–40 px throughout. This is an illustrative scenario without detector inference.
 

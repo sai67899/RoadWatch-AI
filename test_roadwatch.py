@@ -251,3 +251,22 @@ class PairTests(unittest.TestCase):
         import roadwatch
         from pair_replay import pair
         self.assertEqual(pair(roadwatch, 10, 27), [3, 1])
+
+
+class IsolatedPairTests(unittest.TestCase):
+    def test_distant_walker_does_not_change_pair(self):
+        import roadwatch
+        from pair_replay import pair
+        for x in (64, 84, 120):
+            for reverse in (False, True):
+                for left in range(14, 19):
+                    self.assertEqual(pair(roadwatch, left, 27, reverse, x), [1, 2, 3])
+
+    def test_shared_alternative_keeps_score_priority(self):
+        t = Tracker()
+        def box(x, score):
+            return ("person", score, [x, 0, x+20, 40])
+        t.update(0, [box(20, .95), box(36, .85)])
+        rows = t.update(1, [box(14, .70), box(27, .92), box(38, .80)])
+        self.assertEqual([(r["box"][0], r["track"]) for r in rows],
+                         [(27, 1), (38, 2), (14, 3)])

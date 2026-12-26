@@ -158,16 +158,17 @@ class Tracker:
     def _ordered(self, frame, detections, threshold, available):
         weak, strong = [], []
         sole = {}
-        counts = {}
+        claims = {}
         for detection in sorted(detections, key=lambda d: -d[1]):
             label, score, box = detection
             if score < threshold:
                 weak.append(detection)
                 continue
-            counts[label] = counts.get(label, 0) + 1
             matches = [(iou(box, self.active[k][1]), k) for k in available
                        if self.active[k][0] == label]
             viable = [(v, k) for v, k in matches if v >= .25]
+            for _, key in viable:
+                claims[key] = claims.get(key, 0) + 1
             if len(viable) == 1:
                 value, key = viable[0]
                 sole[key] = max(value, sole.get(key, 0))
@@ -177,10 +178,12 @@ class Tracker:
         # detection has a second fresh match. Keep score order otherwise.
         deferred = []
         for detection, viable in strong:
-            if (counts[detection[0]] == 2 and len(viable) == 2 and
+            if (len(viable) == 2 and
                     all(self.active[k][2] == frame-1 for _, k in viable)):
-                value, key = max(viable)
-                if sole.get(key, 0) > value:
+                # Only an isolated pair qualifies. Unrelated detections
+                # elsewhere in the frame cannot change this decision.
+                (value, key), (_, other) = sorted(viable, reverse=True)
+                if claims[key] == 2 and claims[other] == 1 and sole.get(key, 0) > value:
                     deferred.append(detection)
                     continue
             yield detection

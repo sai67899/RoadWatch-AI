@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="410">
+<rect width="760" height="410" fill="#102334"/>
+<g font-family="sans-serif" font-size="14" fill="white">
+<text x="24" y="35">BEFORE · Synthetic crossing · horizontal box extents in pixels</text>
+<text x="24" y="75">Frame 0 · true ID 1</text>
+<rect x="286" y="54" width="100" height="31" fill="#82e1ce"/>
+<text x="295" y="75" fill="#102334">ID 1 [20, 40]</text>
+<text x="24" y="132">Frame 0 · true ID 2</text>
+<rect x="366" y="111" width="100" height="31" fill="#82e1ce"/>
+<text x="375" y="132" fill="#102334">ID 2 [36, 56]</text>
+<text x="24" y="189">Frame 0 · true ID 3</text>
+<rect x="606" y="168" width="100" height="31" fill="#82e1ce"/>
+<text x="615" y="189" fill="#102334">ID 3 [84, 104]</text>
+<text x="24" y="246">Frame 1 · true ID 1</text>
+<rect x="256" y="225" width="100" height="31" fill="#ffb471"/>
+<text x="265" y="246" fill="#102334">ID 4 [14, 34]</text>
+<text x="24" y="303">Frame 1 · true ID 2</text>
+<rect x="321" y="282" width="100" height="31" fill="#ffb471"/>
+<text x="330" y="303" fill="#102334">ID 1 [27, 47]</text>
+<text x="24" y="360">Frame 1 · true ID 3</text>
+<rect x="606" y="339" width="100" height="31" fill="#82e1ce"/>
+<text x="615" y="360" fill="#102334">ID 3 [84, 104]</text>
+</g></svg>
