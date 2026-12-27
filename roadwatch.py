@@ -34,9 +34,16 @@ def asset(name):
     return str(path)
 
 
-def stretch_contrast(frame):
+def stretch_contrast(frame, *, robust=False):
     """Expand narrow midtone ranges with one shared BGR lookup table."""
     low, high = int(frame.min()), int(frame.max())
+    if robust and (low < 16 or high > 239):
+        # Ignore sparse extremes only when estimating the range. Keep
+        # all pixels in the detector input, including any overlay.
+        valid = cv.inRange(frame, (16, 16, 16), (239, 239, 239))
+        if (valid.size - cv.countNonZero(valid)) * 200 <= valid.size:
+            samples = frame[valid != 0]
+            low, high = int(samples.min()), int(samples.max())
     span = high - low
     if span < 16 or span > 64 or low < 16 or high > 239:
         return frame, 1.0, 0.0
@@ -278,6 +285,8 @@ def main():
     parser.add_argument("--frames", type=int, default=0, help="0 processes full clip")
     parser.add_argument("--threshold", type=float, default=.35)
     lighting = parser.add_mutually_exclusive_group()
+    lighting.add_argument("--robust-contrast", action="store_true",
+                          help="Allow up to 0.5 percent extreme pixels during contrast estimation")
     lighting.add_argument("--stretch-contrast", action="store_true",
                           help="Expand narrow midtone ranges for inference only")
     lighting.add_argument("--normalize-dark", action="store_true",
@@ -335,8 +344,8 @@ def main():
             black_frames += int(quality["near_black"])
             start = time.perf_counter()
             image, gain = frame, 1.0
-            if args.stretch_contrast:
-                image, gain, offset = stretch_contrast(frame)
+            if args.stretch_contrast or args.robust_contrast:
+                image, gain, offset = stretch_contrast(frame, robust=args.robust_contrast)
                 quality["input_offset"] = round(offset, 4)
             elif args.lift_dark or args.normalize_dark:
                 image, gain = lift_dark(frame, continuous=args.normalize_dark)
@@ -383,7 +392,7 @@ def main():
     summary = dict(whiteout_frames=white_frames, near_black_frames=black_frames, stale_suspected_frames=monitor.flagged, frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
-    summary.update(stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
+    summary.update(robust_contrast=args.robust_contrast, stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)
 

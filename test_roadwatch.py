@@ -373,3 +373,26 @@ class ContrastTests(unittest.TestCase):
         for span in (16, 64):
             frame = np.array([[[100, 100, 100+span]]], dtype=np.uint8)
             self.assertEqual(stretch_contrast(frame)[1], min(8, 224/span))
+
+
+class RobustContrastTests(unittest.TestCase):
+    def test_sparse_extremes_and_limit(self):
+        from roadwatch import stretch_contrast, np
+        for extreme in (0, 255):
+            frame = np.full((10, 20, 3), 160, np.uint8)
+            frame[5:] = 188
+            frame[0, 0] = extreme
+            source = frame.copy()
+            self.assertIs(stretch_contrast(frame)[0], frame)
+            adjusted, gain, _ = stretch_contrast(frame, robust=True)
+            self.assertEqual(gain, 8)
+            self.assertEqual(int(adjusted[0, 0, 0]), extreme)
+            np.testing.assert_array_equal(frame, source)
+            frame[0, 1, 2] = extreme
+            self.assertIs(stretch_contrast(frame, robust=True)[0], frame)
+
+    def test_overlay_does_not_amplify_flat_image(self):
+        from roadwatch import stretch_contrast, np
+        frame = np.full((20, 20, 3), 160, np.uint8)
+        frame[0, 0] = 255
+        self.assertIs(stretch_contrast(frame, robust=True)[0], frame)
