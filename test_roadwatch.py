@@ -332,3 +332,24 @@ class BicycleTieTests(unittest.TestCase):
         row = ride(roadwatch, offset=1)[-1]
         self.assertEqual((row["track"], row["event"]), (2, "reacquired"))
         self.assertEqual(ride(roadwatch, offset=-1, reverse=True)[-1]["track"], 2)
+
+
+class WhiteoutTests(unittest.TestCase):
+    def test_boundary_and_small_dark_overlay(self):
+        from roadwatch import np, whiteout_metrics
+        frame = np.full((10, 10, 3), 250, np.uint8)
+        frame[0, :2] = 0
+        original = frame.copy()
+        self.assertEqual(whiteout_metrics(frame),
+                         dict(near_white_fraction=.98, whiteout_suspected=True))
+        np.testing.assert_array_equal(original, frame)
+        frame[0, 2, 1] = 249
+        self.assertFalse(whiteout_metrics(frame)["whiteout_suspected"])
+
+    def test_local_glare_and_single_channel_are_insufficient(self):
+        from roadwatch import np, whiteout_metrics
+        frame = np.zeros((20, 20, 3), np.uint8)
+        frame[:, :, 2] = 255
+        frame[:5] = 255
+        self.assertEqual(whiteout_metrics(frame),
+                         dict(near_white_fraction=.25, whiteout_suspected=False))

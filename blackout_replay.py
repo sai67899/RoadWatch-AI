@@ -34,13 +34,17 @@ def replay(clock=False):
 
 
 def plot(rows, mode, column, prefix="blackout"):
+    measure = "Peak channel value"
     title = "Intel sample with simulated blackout" if prefix == "blackout" else "Intel sample + timer + blackout"
+    if prefix == "whiteout":
+        title = "Intel sample + simulated washout"
+        measure = "Near-white pixels %"
     lines = ['<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300">',
              '<rect width="760" height="300" fill="#102334"/>',
              '<g font-family="sans-serif" font-size="17" fill="white">',
              f'<text x="22" y="35">{mode.upper()} · {title} · 1 = yes, 0 = no</text>']
     for i, (title, index) in enumerate(zip(
-            ["Frame", "Peak channel value", "Injected outage", "YOLOX person count", "Review warning"],
+            ["Frame", measure, "Injected outage", "YOLOX person count", "Review warning"],
             [0, 1, 2, 3, column])):
         y = 81 + 44*i
         lines.append(f'<text x="22" y="{y}">{title}</text>')

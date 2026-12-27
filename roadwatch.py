@@ -115,6 +115,14 @@ def exclude_overlay(frame, rect):
     return masked
 
 
+def whiteout_metrics(frame):
+    """Measure widespread near-white pixels in decoded BGR before gain."""
+    mask = cv.inRange(frame, (250, 250, 250), (255, 255, 255))
+    count = cv.countNonZero(mask)
+    return dict(near_white_fraction=count / mask.size,
+                whiteout_suspected=count * 100 >= 98 * mask.size)
+
+
 def near_black(frame, ignore=None):
     """Strict unmasked check on decoded uint8 BGR, before any gain."""
     return int(exclude_overlay(frame, ignore).max()) <= 4
@@ -301,13 +309,15 @@ def main():
         raise RuntimeError("MP4 writer unavailable")
     timings, counts, gaps = [], {}, 0
     monitor = RepeatMonitor(args.repeat_ignore)
-    black_frames = 0
+    black_frames = white_frames = 0
     continued = 0
     with (out/"events.jsonl").open("w") as log:
         while ok and (not args.frames or len(timings) < args.frames):
             n = len(timings)
             quality = monitor.observe(frame)
             quality["near_black"] = near_black(frame, args.blackout_ignore)
+            quality.update(whiteout_metrics(frame))
+            white_frames += int(quality["whiteout_suspected"])
             black_frames += int(quality["near_black"])
             start = time.perf_counter()
             image, gain = frame, 1.0
@@ -338,8 +348,14 @@ def main():
             cv.putText(canvas,"ROADWATCH", (16,35),0,.72,(149,245,83),2,cv.LINE_AA)
             cv.putText(canvas,f"{n/fps:06.2f}s     FRAME {n:04}     OBJECTS {len(rows)}",
                        (190,34),0,.56,(246,246,246),1,cv.LINE_AA)
-            if quality["stale_suspected"] or quality["near_black"]:
-                warning = "NEAR BLACK" if quality["near_black"] else "REPEATED IMAGE"
+            warning = None
+            if quality["whiteout_suspected"]:
+                warning = "NEAR WHITE"
+            elif quality["near_black"]:
+                warning = "NEAR BLACK"
+            elif quality["stale_suspected"]:
+                warning = "REPEATED IMAGE"
+            if warning:
                 cv.rectangle(canvas, (0, 0), (w-1, 53), (30, 42, 150), -1)
                 cv.putText(canvas, f"{warning}   /   FRAME {n}", (12, 34),
                            0, .6, (255, 255, 255), 2, cv.LINE_AA)
@@ -347,7 +363,7 @@ def main():
             ok, frame = cap.read()
     writer.release()
     cap.release()
-    summary = dict(near_black_frames=black_frames, stale_suspected_frames=monitor.flagged, frames=len(timings), threshold=args.threshold, tracks=tracker.count,
+    summary = dict(whiteout_frames=white_frames, near_black_frames=black_frames, stale_suspected_frames=monitor.flagged, frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
     summary.update(blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
