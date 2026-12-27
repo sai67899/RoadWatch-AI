@@ -34,6 +34,18 @@ def asset(name):
     return str(path)
 
 
+def stretch_contrast(frame):
+    """Expand narrow midtone ranges with one shared BGR lookup table."""
+    low, high = int(frame.min()), int(frame.max())
+    span = high - low
+    if span < 16 or span > 64 or low < 16 or high > 239:
+        return frame, 1.0, 0.0
+    gain = min(8.0, 224.0 / span)
+    offset = 128.0 - (low + high) * gain / 2
+    lut = np.clip(np.rint(np.arange(256) * gain + offset), 0, 255)
+    return cv.LUT(frame, lut.astype(np.uint8)), gain, offset
+
+
 def lift_dark(frame, *, continuous=False):
     """Bounded global gain for dim uint8 BGR inputs, inference only."""
     gray = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
@@ -266,6 +278,8 @@ def main():
     parser.add_argument("--frames", type=int, default=0, help="0 processes full clip")
     parser.add_argument("--threshold", type=float, default=.35)
     lighting = parser.add_mutually_exclusive_group()
+    lighting.add_argument("--stretch-contrast", action="store_true",
+                          help="Expand narrow midtone ranges for inference only")
     lighting.add_argument("--normalize-dark", action="store_true",
                           help="Extend bounded gain smoothly to median 100")
     lighting.add_argument("--lift-dark", action="store_true",
@@ -321,7 +335,10 @@ def main():
             black_frames += int(quality["near_black"])
             start = time.perf_counter()
             image, gain = frame, 1.0
-            if args.lift_dark or args.normalize_dark:
+            if args.stretch_contrast:
+                image, gain, offset = stretch_contrast(frame)
+                quality["input_offset"] = round(offset, 4)
+            elif args.lift_dark or args.normalize_dark:
                 image, gain = lift_dark(frame, continuous=args.normalize_dark)
             quality["input_gain"] = round(gain, 4)
             rows = tracker.update(n, detector.detect(image), args.threshold if args.continue_at else 0.)
@@ -366,7 +383,7 @@ def main():
     summary = dict(whiteout_frames=white_frames, near_black_frames=black_frames, stale_suspected_frames=monitor.flagged, frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
-    summary.update(blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
+    summary.update(stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)
 

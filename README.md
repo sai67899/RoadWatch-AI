@@ -9,6 +9,7 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
 ## Where perception can fail
+- [A pedestrian fades into the background](CONTRAST.md). Compare YOLOX on identical low-contrast inputs with and without contrast stretching.
 - [A washed-out camera hides the pedestrian](WHITEOUT.md). Compare the first warning with the first lost view.
 - [A visible bicycle inherits a hidden bicycle’s ID](BIKE.md). See how equal overlaps caused a false return.
 - [A weak score starts a pedestrian track](SCORE.md). See how rounding changed the decision.

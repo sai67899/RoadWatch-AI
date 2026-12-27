@@ -353,3 +353,23 @@ class WhiteoutTests(unittest.TestCase):
         frame[:5] = 255
         self.assertEqual(whiteout_metrics(frame),
                          dict(near_white_fraction=.25, whiteout_suspected=False))
+
+
+class ContrastTests(unittest.TestCase):
+    def test_shared_gain_and_source_preservation(self):
+        from roadwatch import stretch_contrast, np
+        frame = np.array([[[160, 176, 192]]], dtype=np.uint8)
+        original = frame.copy()
+        result, gain, offset = stretch_contrast(frame)
+        self.assertEqual((gain, offset), (7, -1104))
+        np.testing.assert_array_equal(result, [[[16, 128, 240]]])
+        np.testing.assert_array_equal(frame, original)
+
+    def test_reject_extremes_noise_and_normal_contrast(self):
+        from roadwatch import stretch_contrast, np
+        for low, high in [(0, 32), (220, 255), (100, 100), (100, 115), (80, 145)]:
+            frame = np.array([[[low, high, high]]], dtype=np.uint8)
+            self.assertIs(stretch_contrast(frame)[0], frame)
+        for span in (16, 64):
+            frame = np.array([[[100, 100, 100+span]]], dtype=np.uint8)
+            self.assertEqual(stretch_contrast(frame)[1], min(8, 224/span))
