@@ -142,9 +142,15 @@ def whiteout_metrics(frame):
                 whiteout_suspected=count * 100 >= 98 * mask.size)
 
 
-def near_black(frame, ignore=None):
-    """Strict unmasked check on decoded uint8 BGR, before any gain."""
-    return int(exclude_overlay(frame, ignore).max()) <= 4
+def near_black(frame, ignore=None, *, sparse=False):
+    """Optionally tolerate one bright pixel per 10,000 unmasked pixels."""
+    image = exclude_overlay(frame, ignore)
+    if not sparse:
+        return int(image.max()) <= 4
+    dark = cv.inRange(image, (0, 0, 0), (4, 4, 4))
+    inspected = dark.size - (ignore[2]*ignore[3] if ignore is not None else 0)
+    bright = dark.size - cv.countNonZero(dark)
+    return bright * 10000 <= inspected
 
 
 class RepeatMonitor:
@@ -293,6 +299,8 @@ def main():
                           help="Extend bounded gain smoothly to median 100")
     lighting.add_argument("--lift-dark", action="store_true",
                         help="Apply bounded gain to dark detector inputs only")
+    parser.add_argument("--sparse-blackout", action="store_true",
+                        help="Allow one bright pixel per 10000 inspected pixels in blackout checks")
     parser.add_argument("--blackout-ignore", type=int, nargs=4, metavar=("X","Y","W","H"),
                         help="Exclude a fixed overlay from near-black checks only (pixels)")
     parser.add_argument("--repeat-ignore", type=int, nargs=4, metavar=("X","Y","W","H"),
@@ -338,7 +346,7 @@ def main():
         while ok and (not args.frames or len(timings) < args.frames):
             n = len(timings)
             quality = monitor.observe(frame)
-            quality["near_black"] = near_black(frame, args.blackout_ignore)
+            quality["near_black"] = near_black(frame, args.blackout_ignore, sparse=args.sparse_blackout)
             quality.update(whiteout_metrics(frame))
             white_frames += int(quality["whiteout_suspected"])
             black_frames += int(quality["near_black"])
@@ -392,7 +400,7 @@ def main():
     summary = dict(whiteout_frames=white_frames, near_black_frames=black_frames, stale_suspected_frames=monitor.flagged, frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
-    summary.update(robust_contrast=args.robust_contrast, stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
+    summary.update(sparse_blackout=args.sparse_blackout, robust_contrast=args.robust_contrast, stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)
 

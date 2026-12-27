@@ -36,6 +36,9 @@ def replay(clock=False):
 def plot(rows, mode, column, prefix="blackout"):
     measure = "Peak channel value"
     title = "Intel sample with simulated blackout" if prefix == "blackout" else "Intel sample + timer + blackout"
+    if prefix == "speck":
+        title = "Intel sample + simulated faulty pixels"
+        measure = "Pixels above 4"
     if prefix == "whiteout":
         title = "Intel sample + simulated washout"
         measure = "Near-white pixels %"

@@ -9,6 +9,7 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
 ## Where perception can fail
+- [One bright pixel hides a blackout](SPECK.md). Compare warnings when a pedestrian disappears from the camera feed.
 - [A small timer hides a pedestrian from the detector](OVERLAY_CONTRAST.md). Test contrast correction with bright overlays.
 - [A pedestrian fades into the background](CONTRAST.md). Compare YOLOX on identical low-contrast inputs with and without contrast stretching.
 - [A washed-out camera hides the pedestrian](WHITEOUT.md). Compare the first warning with the first lost view.

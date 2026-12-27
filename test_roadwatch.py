@@ -396,3 +396,24 @@ class RobustContrastTests(unittest.TestCase):
         frame = np.full((20, 20, 3), 160, np.uint8)
         frame[0, 0] = 255
         self.assertIs(stretch_contrast(frame, robust=True)[0], frame)
+
+
+class SparseBlackoutTests(unittest.TestCase):
+    def test_budget_counts_pixels_and_preserves_input(self):
+        from roadwatch import near_black, np
+        frame = np.full((100, 100, 3), 4, np.uint8)
+        frame[0, 0] = 255
+        source = frame.copy()
+        self.assertFalse(near_black(frame))
+        self.assertTrue(near_black(frame, sparse=True))
+        np.testing.assert_array_equal(frame, source)
+        frame[0, 1, 0] = 5
+        self.assertFalse(near_black(frame, sparse=True))
+
+    def test_masked_area_does_not_inflate_budget(self):
+        from roadwatch import near_black, np
+        frame = np.zeros((100, 200, 3), np.uint8)
+        frame[:, :100] = 255
+        frame[0, 101] = 255
+        self.assertTrue(near_black(frame, (0, 0, 100, 100), sparse=True))
+        self.assertFalse(near_black(frame, (0, 0, 101, 100), sparse=True))
