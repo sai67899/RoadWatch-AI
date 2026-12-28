@@ -474,3 +474,31 @@ class DarkGridFallbackTests(unittest.TestCase):
         frame.fill(4)
         self.assertTrue(near_black(frame))
         self.assertEqual(dark_regions(frame), [])
+
+
+class TolerantRepeatTests(unittest.TestCase):
+    def test_jitter_counts_and_larger_single_channel_change_resets(self):
+        from roadwatch import RepeatMonitor, np
+        exact, tolerant = RepeatMonitor(), RepeatMonitor(tolerant=True)
+        for i, level in enumerate((50, 51, 52, 51)):
+            frame = np.full((6, 6, 3), level, np.uint8)
+            self.assertFalse(exact.observe(frame)["stale_suspected"])
+            self.assertEqual(tolerant.observe(frame)["repeat_count"], i)
+        frame.fill(50)
+        frame[0, 0, 1] = 53
+        self.assertFalse(tolerant.observe(frame)["stale_suspected"])
+
+    def test_anchor_prevents_gradual_drift_from_counting_as_stale(self):
+        from roadwatch import RepeatMonitor, np
+        monitor = RepeatMonitor(tolerant=True)
+        for level in range(10, 30):
+            frame = np.full((5, 5, 3), level, np.uint8)
+            self.assertFalse(monitor.observe(frame)["stale_suspected"])
+
+    def test_overlay_is_excluded_in_both_modes(self):
+        from roadwatch import RepeatMonitor, np
+        monitor = RepeatMonitor((0, 0, 1, 1), tolerant=True)
+        for i in range(4):
+            frame = np.full((5, 5, 3), 100 + i%3, np.uint8)
+            frame[0, 0] = 10*i
+            self.assertEqual(monitor.observe(frame)["stale_suspected"], i == 3)

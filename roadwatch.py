@@ -173,16 +173,23 @@ def dark_regions(frame):
 
 
 class RepeatMonitor:
-    """Report identical decoded images before overlays, without diagnosing cause."""
-    def __init__(self, ignore=None):
+    """Report repeated decoded images relative to the start of each run."""
+    def __init__(self, ignore=None, *, tolerant=False):
         self.ignore = ignore
+        self.tolerant = tolerant
         self.previous = None
         self.repeats = 0
         self.flagged = 0
 
     def observe(self, frame):
         frame = exclude_overlay(frame, self.ignore)
-        same = self.previous is not None and np.array_equal(self.previous, frame)
+        same = False
+        if self.previous is not None and self.previous.shape == frame.shape:
+            if self.tolerant:
+                # Compare to the anchor, so small changes cannot accumulate unnoticed.
+                same = cv.norm(frame, self.previous, cv.NORM_INF) <= 2
+            else:
+                same = np.array_equal(self.previous, frame)
         self.repeats = self.repeats + 1 if same else 0
         if not same:
             self.previous = frame.copy()
@@ -333,6 +340,8 @@ def main():
                         help="Allow one bright pixel per 10000 inspected pixels in blackout checks")
     parser.add_argument("--blackout-ignore", type=int, nargs=4, metavar=("X","Y","W","H"),
                         help="Exclude a fixed overlay from near-black checks only (pixels)")
+    parser.add_argument("--tolerant-repeat", action="store_true",
+                        help="Allow up to two levels of pixel jitter in repeat checks")
     parser.add_argument("--repeat-ignore", type=int, nargs=4, metavar=("X","Y","W","H"),
                         help="Exclude a fixed overlay from repeat checks only (pixels)")
     parser.add_argument("--motion-gap", action="store_true",
@@ -369,7 +378,7 @@ def main():
     if not writer.isOpened():
         raise RuntimeError("MP4 writer unavailable")
     timings, counts, gaps = [], {}, 0
-    monitor = RepeatMonitor(args.repeat_ignore)
+    monitor = RepeatMonitor(args.repeat_ignore, tolerant=args.tolerant_repeat)
     partial_frames = black_frames = white_frames = 0
     continued = 0
     with (out/"events.jsonl").open("w") as log:
@@ -423,7 +432,7 @@ def main():
             elif quality.get("dark_cells"):
                 warning = "DARK REGION"
             elif quality["stale_suspected"]:
-                warning = "REPEATED IMAGE"
+                warning = "NEAR REPEAT" if args.tolerant_repeat else "REPEATED IMAGE"
             if warning:
                 cv.rectangle(canvas, (0, 0), (w-1, 53), (30, 42, 150), -1)
                 cv.putText(canvas, f"{warning}   /   FRAME {n}", (12, 34),
@@ -437,7 +446,7 @@ def main():
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
     if args.dark_regions:
         summary["dark_region_frames"] = partial_frames
-    summary.update(sparse_blackout=args.sparse_blackout, robust_contrast=args.robust_contrast, stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
+    summary.update(tolerant_repeat=args.tolerant_repeat, sparse_blackout=args.sparse_blackout, robust_contrast=args.robust_contrast, stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)
 
