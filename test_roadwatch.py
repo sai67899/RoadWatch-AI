@@ -417,3 +417,26 @@ class SparseBlackoutTests(unittest.TestCase):
         frame[0, 101] = 255
         self.assertTrue(near_black(frame, (0, 0, 100, 100), sparse=True))
         self.assertFalse(near_black(frame, (0, 0, 101, 100), sparse=True))
+
+
+class DarkRegionTests(unittest.TestCase):
+    def test_quadrant_on_odd_dimensions(self):
+        from roadwatch import dark_regions, np
+        frame = np.full((43, 47, 3), 100, np.uint8)
+        frame[21:, 23:] = 0
+        original = frame.copy()
+        self.assertEqual(dark_regions(frame), [10, 11, 14, 15])
+        np.testing.assert_array_equal(frame, original)
+        self.assertEqual(dark_regions(frame*0), [])
+
+    def test_no_row_wrap_or_isolated_cell(self):
+        from roadwatch import dark_regions, np
+        frame = np.full((40, 40, 3), 100, np.uint8)
+        frame[:10, 30:] = 4
+        frame[10:20, :10] = 4
+        self.assertEqual(dark_regions(frame), [])
+        frame[:10, 20:30] = 4
+        frame[0, 20:22, 0] = 5
+        self.assertEqual(dark_regions(frame), [2, 3])
+        frame[0, 22, 0] = 5
+        self.assertEqual(dark_regions(frame), [])

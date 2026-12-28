@@ -153,6 +153,24 @@ def near_black(frame, ignore=None, *, sparse=False):
     return bright * 10000 <= inspected
 
 
+def dark_regions(frame):
+    """Return adjacent near-black cells on a row-major 4x4 diagnostic grid."""
+    h, w = frame.shape[:2]
+    if min(h, w) < 4:
+        return []
+    mask = cv.inRange(frame, (0, 0, 0), (4, 4, 4))
+    dark = set()
+    for i in range(16):
+        y, x = divmod(i, 4)
+        cell = mask[y*h//4:(y+1)*h//4, x*w//4:(x+1)*w//4]
+        if cv.countNonZero(cell)*100 >= 98*cell.size:
+            dark.add(i)
+    if len(dark) == 16:
+        return []
+    return sorted(i for i in dark if i-4 in dark or i+4 in dark
+                  or (i%4 and i-1 in dark) or (i%4 != 3 and i+1 in dark))
+
+
 class RepeatMonitor:
     """Report identical decoded images before overlays, without diagnosing cause."""
     def __init__(self, ignore=None):
@@ -299,6 +317,8 @@ def main():
                           help="Extend bounded gain smoothly to median 100")
     lighting.add_argument("--lift-dark", action="store_true",
                         help="Apply bounded gain to dark detector inputs only")
+    parser.add_argument("--dark-regions", action="store_true",
+                        help="Flag adjacent near-black cells in a 4x4 grid")
     parser.add_argument("--sparse-blackout", action="store_true",
                         help="Allow one bright pixel per 10000 inspected pixels in blackout checks")
     parser.add_argument("--blackout-ignore", type=int, nargs=4, metavar=("X","Y","W","H"),
@@ -340,13 +360,16 @@ def main():
         raise RuntimeError("MP4 writer unavailable")
     timings, counts, gaps = [], {}, 0
     monitor = RepeatMonitor(args.repeat_ignore)
-    black_frames = white_frames = 0
+    partial_frames = black_frames = white_frames = 0
     continued = 0
     with (out/"events.jsonl").open("w") as log:
         while ok and (not args.frames or len(timings) < args.frames):
             n = len(timings)
             quality = monitor.observe(frame)
             quality["near_black"] = near_black(frame, args.blackout_ignore, sparse=args.sparse_blackout)
+            if args.dark_regions:
+                quality["dark_cells"] = dark_regions(frame)
+                partial_frames += int(bool(quality["dark_cells"]))
             quality.update(whiteout_metrics(frame))
             white_frames += int(quality["whiteout_suspected"])
             black_frames += int(quality["near_black"])
@@ -387,6 +410,8 @@ def main():
                 warning = "NEAR WHITE"
             elif quality["near_black"]:
                 warning = "NEAR BLACK"
+            elif quality.get("dark_cells"):
+                warning = "DARK REGION"
             elif quality["stale_suspected"]:
                 warning = "REPEATED IMAGE"
             if warning:
@@ -400,6 +425,8 @@ def main():
     summary = dict(whiteout_frames=white_frames, near_black_frames=black_frames, stale_suspected_frames=monitor.flagged, frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
+    if args.dark_regions:
+        summary["dark_region_frames"] = partial_frames
     summary.update(sparse_blackout=args.sparse_blackout, robust_contrast=args.robust_contrast, stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)
