@@ -440,3 +440,23 @@ class DarkRegionTests(unittest.TestCase):
         self.assertEqual(dark_regions(frame), [2, 3])
         frame[0, 22, 0] = 5
         self.assertEqual(dark_regions(frame), [])
+
+
+class SingleTrackCompetitionTests(unittest.TestCase):
+    def test_closer_claim_keeps_fresh_identity(self):
+        import roadwatch
+        from claim_replay import scene
+        for left in range(14, 19):
+            self.assertEqual([r["track"] for r in scene(roadwatch, left)], [1, 2])
+
+    def test_stale_match_keeps_existing_priority(self):
+        import roadwatch
+        from claim_replay import scene
+        self.assertEqual([r["track"] for r in scene(roadwatch, gap=1)], [2, 1])
+
+    def test_weak_match_cannot_displace_strong_match(self):
+        tracker = Tracker()
+        tracker.update(0, [("person", .95, [20, 0, 60, 40])])
+        rows = tracker.update(1, [("person", .28, [16, 0, 56, 40]),
+                                  ("person", .92, [42, 0, 82, 40])], .35)
+        self.assertEqual([(r["track"], r["box"][0]) for r in rows], [(1, 42)])

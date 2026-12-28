@@ -216,6 +216,7 @@ class Tracker:
         weak, strong = [], []
         sole = {}
         claims = {}
+        sole_claims = {}
         for detection in sorted(detections, key=lambda d: -d[1]):
             label, score, box = detection
             if score < threshold:
@@ -228,6 +229,7 @@ class Tracker:
                 claims[key] = claims.get(key, 0) + 1
             if len(viable) == 1:
                 value, key = viable[0]
+                sole_claims[key] = sole_claims.get(key, 0) + 1
                 sole[key] = max(value, sole.get(key, 0))
             strong.append((detection, viable))
 
@@ -235,6 +237,13 @@ class Tracker:
         # detection has a second fresh match. Keep score order otherwise.
         deferred = []
         for detection, viable in strong:
+            if len(viable) == 1:
+                value, key = viable[0]
+                if (claims[key] == 2 and self.active[key][2] == frame-1
+                        and sole[key] > value
+                        and sole_claims[key] == 2):
+                    deferred.append(detection)
+                    continue
             if (len(viable) == 2 and
                     all(self.active[k][2] == frame-1 for _, k in viable)):
                 # Only an isolated pair qualifies. Unrelated detections
