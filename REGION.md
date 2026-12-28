@@ -12,7 +12,7 @@ The rest of the picture still changes and contains bright pixels. Neither exact 
 
 ![Warnings cover all four affected frames and clear on frame 34](media/region-after.svg)
 
-Enable `--dark-regions` to divide the original image into 16 cells numbered 0–15 from left to right, starting at the top. A cell qualifies if at least 98% of its pixels have every channel at or below 4. Two qualifying cells must share an edge. If all 16 qualify, the regional check stays silent and whole-frame checks apply independently.
+Enable `--dark-regions` to divide the original image into 16 cells numbered 0–15 from left to right, starting at the top. A cell qualifies if at least 98% of its pixels have every channel at or below 4. Two qualifying cells must share an edge. If every pixel is near-black, the regional check stays silent and the whole-frame check applies. [A few bright artifacts](GRID.md) can leave all 16 cells eligible for a regional warning.
 
 The review video shows DARK REGION. The `dark_cells` field in events.jsonl identifies cells 10, 11, 14 and 15 here. The summary counts affected frames under `dark_region_frames`.
 

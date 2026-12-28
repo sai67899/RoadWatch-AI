@@ -165,7 +165,8 @@ def dark_regions(frame):
         cell = mask[y*h//4:(y+1)*h//4, x*w//4:(x+1)*w//4]
         if cv.countNonZero(cell)*100 >= 98*cell.size:
             dark.add(i)
-    if len(dark) == 16:
+    # A uniformly near-black frame already qualifies for a full-frame warning.
+    if len(dark) == 16 and cv.countNonZero(mask) == mask.size:
         return []
     return sorted(i for i in dark if i-4 in dark or i+4 in dark
                   or (i%4 and i-1 in dark) or (i%4 != 3 and i+1 in dark))

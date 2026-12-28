@@ -460,3 +460,17 @@ class SingleTrackCompetitionTests(unittest.TestCase):
         rows = tracker.update(1, [("person", .28, [16, 0, 56, 40]),
                                   ("person", .92, [42, 0, 82, 40])], .35)
         self.assertEqual([(r["track"], r["box"][0]) for r in rows], [(1, 42)])
+
+
+class DarkGridFallbackTests(unittest.TestCase):
+    def test_light_artifacts_between_whole_frame_and_tile_thresholds(self):
+        from roadwatch import dark_regions, near_black, np
+        frame = np.zeros((400, 400, 3), np.uint8)
+        for y in range(0, 400, 100):
+            for x in range(0, 400, 100):
+                frame[y, x:x+4] = 255
+        self.assertFalse(near_black(frame, sparse=True))
+        self.assertEqual(dark_regions(frame), list(range(16)))
+        frame.fill(4)
+        self.assertTrue(near_black(frame))
+        self.assertEqual(dark_regions(frame), [])
