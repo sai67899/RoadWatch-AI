@@ -9,6 +9,7 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
 ## Where perception can fail
+- [Two old frames hide a live crossing](CYCLE.md). See why alternating images can defeat a freeze warning.
 - [Brightness jitter hides a frozen crossing](JITTER.md). See why frames can change even when the street view has stopped.
 - [Two blackout checks miss the same dark feed](GRID.md). See how a few bright pixels hid a lost view of a crossing.
 - [A new pedestrian takes an existing track ID](CLAIM.md). Compare two detections competing for one previous box.

@@ -502,3 +502,22 @@ class TolerantRepeatTests(unittest.TestCase):
             frame = np.full((5, 5, 3), 100 + i%3, np.uint8)
             frame[0, 0] = 10*i
             self.assertEqual(monitor.observe(frame)["stale_suspected"], i == 3)
+
+
+class RepeatCycleTests(unittest.TestCase):
+    def test_cycle_requires_six_frames_and_clears_on_new_view(self):
+        from roadwatch import RepeatMonitor, np
+        monitor = RepeatMonitor(cycle=True)
+        for i, level in enumerate((50, 70, 50, 70, 50, 70, 50, 90)):
+            frame = np.full((5, 5, 3), level, np.uint8)
+            result = monitor.observe(frame)
+            self.assertEqual(result["cycle_suspected"], i in (5, 6))
+            self.assertEqual(result["stale_suspected"], i in (5, 6))
+
+    def test_static_frames_use_existing_repeat_warning(self):
+        from roadwatch import RepeatMonitor, np
+        monitor = RepeatMonitor(cycle=True)
+        for i in range(8):
+            result = monitor.observe(np.zeros((5, 5, 3), np.uint8))
+            self.assertFalse(result["cycle_suspected"])
+            self.assertEqual(result["stale_suspected"], i >= 3)

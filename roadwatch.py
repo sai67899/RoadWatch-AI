@@ -1,5 +1,6 @@
 """Offline road-user detection, tracking and telemetry."""
 import argparse
+from collections import deque
 import hashlib
 import json
 import time
@@ -174,9 +175,11 @@ def dark_regions(frame):
 
 class RepeatMonitor:
     """Report repeated decoded images relative to the start of each run."""
-    def __init__(self, ignore=None, *, tolerant=False):
+    def __init__(self, ignore=None, *, tolerant=False, cycle=False):
         self.ignore = ignore
         self.tolerant = tolerant
+        self.history = deque(maxlen=2) if cycle else None
+        self.cycle_hits = 0
         self.previous = None
         self.repeats = 0
         self.flagged = 0
@@ -194,8 +197,20 @@ class RepeatMonitor:
         if not same:
             self.previous = frame.copy()
         suspect = self.repeats >= 3
+        if self.history is not None:
+            # Require distinct neighbors so a normal freeze stays a repeat.
+            alternating = (len(self.history) == 2
+                           and np.array_equal(frame, self.history[0])
+                           and not np.array_equal(frame, self.history[1]))
+            self.cycle_hits = self.cycle_hits + 1 if alternating else 0
+            self.history.append(frame.copy())
+            cycle_suspected = self.cycle_hits >= 4
+            suspect = suspect or cycle_suspected
         self.flagged += int(suspect)
-        return dict(repeat_count=self.repeats, stale_suspected=suspect)
+        quality = dict(repeat_count=self.repeats, stale_suspected=suspect)
+        if self.history is not None:
+            quality["cycle_suspected"] = cycle_suspected
+        return quality
 
 
 class Tracker:
@@ -340,6 +355,8 @@ def main():
                         help="Allow one bright pixel per 10000 inspected pixels in blackout checks")
     parser.add_argument("--blackout-ignore", type=int, nargs=4, metavar=("X","Y","W","H"),
                         help="Exclude a fixed overlay from near-black checks only (pixels)")
+    parser.add_argument("--repeat-cycle", action="store_true",
+                        help="Flag exact alternating two-frame loops")
     parser.add_argument("--tolerant-repeat", action="store_true",
                         help="Allow up to two levels of pixel jitter in repeat checks")
     parser.add_argument("--repeat-ignore", type=int, nargs=4, metavar=("X","Y","W","H"),
@@ -378,7 +395,7 @@ def main():
     if not writer.isOpened():
         raise RuntimeError("MP4 writer unavailable")
     timings, counts, gaps = [], {}, 0
-    monitor = RepeatMonitor(args.repeat_ignore, tolerant=args.tolerant_repeat)
+    monitor = RepeatMonitor(args.repeat_ignore, tolerant=args.tolerant_repeat, cycle=args.repeat_cycle)
     partial_frames = black_frames = white_frames = 0
     continued = 0
     with (out/"events.jsonl").open("w") as log:
@@ -431,6 +448,8 @@ def main():
                 warning = "NEAR BLACK"
             elif quality.get("dark_cells"):
                 warning = "DARK REGION"
+            elif quality.get("cycle_suspected"):
+                warning = "TWO-FRAME LOOP"
             elif quality["stale_suspected"]:
                 warning = "NEAR REPEAT" if args.tolerant_repeat else "REPEATED IMAGE"
             if warning:
@@ -446,7 +465,7 @@ def main():
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
     if args.dark_regions:
         summary["dark_region_frames"] = partial_frames
-    summary.update(tolerant_repeat=args.tolerant_repeat, sparse_blackout=args.sparse_blackout, robust_contrast=args.robust_contrast, stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
+    summary.update(repeat_cycle=args.repeat_cycle, tolerant_repeat=args.tolerant_repeat, sparse_blackout=args.sparse_blackout, robust_contrast=args.robust_contrast, stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)
 

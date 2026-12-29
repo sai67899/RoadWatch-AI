@@ -32,11 +32,11 @@ def replay():
     return rows
 
 
-def plot(rows, name, column):
+def plot(rows, name, column, *, prefix="jitter", scenario="Simulated frozen frame with brightness jitter"):
     svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="830" height="260">',
            '<rect width="100%" height="100%" fill="#102334"/>',
            '<g fill="white" font-family="sans-serif" font-size="16">',
-           f'<text x="22" y="35">{name.upper()} · Simulated frozen frame with brightness jitter</text>']
+           f'<text x="22" y="35">{name.upper()} · {scenario}</text>']
     for i, (label, index) in enumerate([("Frame", 0), ("Injected freeze", 1),
                                         ("YOLOX person", 2), ("Repeat warning", column)]):
         y = 82 + i*46
@@ -45,7 +45,7 @@ def plot(rows, name, column):
             value = row[index] if index == 0 else "Yes" if row[index] else "No"
             color = "#ffb577" if row[1] else "#92dfce"
             svg.append(f'<text x="{206+64*j}" y="{y}" text-anchor="middle" fill="{color}">{value}</text>')
-    Path(f"media/jitter-{name}.svg").write_text("\n".join(svg + ["</g></svg>"])+"\n")
+    Path(f"media/{prefix}-{name}.svg").write_text("\n".join(svg + ["</g></svg>"])+"\n")
 
 
 if __name__ == "__main__":
