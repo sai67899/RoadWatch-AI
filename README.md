@@ -9,6 +9,7 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
 ## Where perception can fail
+- [A washed-out corner hides a pedestrian](GLARE.md). Use `--white-regions` to flag local loss of visibility in the video and logs.
 - [Two walkers swap identities](DENSE.md). See how comparing both possible matches keeps nearby pedestrians distinct in a synthetic replay.
 - [Two old frames hide a live crossing](CYCLE.md). See why alternating images can defeat a freeze warning.
 - [Brightness jitter hides a frozen crossing](JITTER.md). See why frames can change even when the street view has stopped.

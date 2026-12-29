@@ -545,3 +545,35 @@ class DensePairTests(unittest.TestCase):
                                   person(100, .30)], .35)
         self.assertEqual([(r["box"][0], r["track"]) for r in rows],
                          [(80, 1), (119, 2)])
+
+
+class WhiteRegionTests(unittest.TestCase):
+    def test_partial_washout_and_recovery(self):
+        from roadwatch import np, whiteout_metrics
+        frame = np.zeros((25, 33, 3), np.uint8)
+        frame[12:, 16:] = 250
+        original = frame.copy()
+        result = whiteout_metrics(frame, regions=True)
+        self.assertEqual(result.pop("white_cells"), [10, 11, 14, 15])
+        self.assertEqual(result, whiteout_metrics(frame))
+        self.assertFalse(result["whiteout_suspected"])
+        np.testing.assert_array_equal(original, frame)
+        frame[:, :, 0] = 249
+        self.assertEqual(whiteout_metrics(frame, regions=True)["white_cells"], [])
+
+    def test_exact_coverage_and_isolated_cell(self):
+        from roadwatch import np, whiteout_metrics
+        frame = np.zeros((40, 40, 3), np.uint8)
+        frame[:10, :20] = 255
+        frame[0, :2] = 0
+        self.assertEqual(whiteout_metrics(frame, regions=True)["white_cells"], [0, 1])
+        frame[0, 2] = 0
+        self.assertEqual(whiteout_metrics(frame, regions=True)["white_cells"], [])
+
+    def test_full_warning_takes_precedence(self):
+        from roadwatch import np, whiteout_metrics
+        frame = np.full((40, 40, 3), 255, np.uint8)
+        frame[0, :32] = 0
+        result = whiteout_metrics(frame, regions=True)
+        self.assertTrue(result["whiteout_suspected"])
+        self.assertEqual(result["white_cells"], [])

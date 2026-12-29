@@ -39,6 +39,9 @@ def plot(rows, mode, column, prefix="blackout"):
     if prefix == "grid":
         title = "Intel sample + simulated dark feed"
         measure = "Pixels above 4"
+    if prefix == "glare":
+        title = "Intel sample + simulated partial washout"
+        measure = "Near-white cells"
     if prefix == "region":
         title = "Intel sample + partial blackout"
         measure = "Dark cells found"

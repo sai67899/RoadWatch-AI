@@ -135,12 +135,15 @@ def exclude_overlay(frame, rect):
     return masked
 
 
-def whiteout_metrics(frame):
+def whiteout_metrics(frame, *, regions=False):
     """Measure widespread near-white pixels in decoded BGR before gain."""
     mask = cv.inRange(frame, (250, 250, 250), (255, 255, 255))
     count = cv.countNonZero(mask)
-    return dict(near_white_fraction=count / mask.size,
-                whiteout_suspected=count * 100 >= 98 * mask.size)
+    full = count * 100 >= 98 * mask.size
+    metrics = dict(near_white_fraction=count / mask.size, whiteout_suspected=full)
+    if regions:
+        metrics["white_cells"] = [] if full else _adjacent_cells(mask)
+    return metrics
 
 
 def near_black(frame, ignore=None, *, sparse=False):
@@ -156,21 +159,25 @@ def near_black(frame, ignore=None, *, sparse=False):
 
 def dark_regions(frame):
     """Return adjacent near-black cells on a row-major 4x4 diagnostic grid."""
-    h, w = frame.shape[:2]
+    mask = cv.inRange(frame, (0, 0, 0), (4, 4, 4))
+    if cv.countNonZero(mask) == mask.size:
+        return []
+    return _adjacent_cells(mask)
+
+
+def _adjacent_cells(mask):
+    """Find edge-connected cells with at least 98% coverage."""
+    h, w = mask.shape
     if min(h, w) < 4:
         return []
-    mask = cv.inRange(frame, (0, 0, 0), (4, 4, 4))
-    dark = set()
+    cells = set()
     for i in range(16):
         y, x = divmod(i, 4)
         cell = mask[y*h//4:(y+1)*h//4, x*w//4:(x+1)*w//4]
         if cv.countNonZero(cell)*100 >= 98*cell.size:
-            dark.add(i)
-    # A uniformly near-black frame already qualifies for a full-frame warning.
-    if len(dark) == 16 and cv.countNonZero(mask) == mask.size:
-        return []
-    return sorted(i for i in dark if i-4 in dark or i+4 in dark
-                  or (i%4 and i-1 in dark) or (i%4 != 3 and i+1 in dark))
+            cells.add(i)
+    return sorted(i for i in cells if i-4 in cells or i+4 in cells
+                  or (i%4 and i-1 in cells) or (i%4 != 3 and i+1 in cells))
 
 
 class RepeatMonitor:
@@ -363,6 +370,8 @@ def main():
                           help="Extend bounded gain smoothly to median 100")
     lighting.add_argument("--lift-dark", action="store_true",
                         help="Apply bounded gain to dark detector inputs only")
+    parser.add_argument("--white-regions", action="store_true",
+                        help="Flag adjacent near-white cells in a 4x4 grid")
     parser.add_argument("--dark-regions", action="store_true",
                         help="Flag adjacent near-black cells in a 4x4 grid")
     parser.add_argument("--sparse-blackout", action="store_true",
@@ -410,7 +419,7 @@ def main():
         raise RuntimeError("MP4 writer unavailable")
     timings, counts, gaps = [], {}, 0
     monitor = RepeatMonitor(args.repeat_ignore, tolerant=args.tolerant_repeat, cycle=args.repeat_cycle)
-    partial_frames = black_frames = white_frames = 0
+    bright_frames = partial_frames = black_frames = white_frames = 0
     continued = 0
     with (out/"events.jsonl").open("w") as log:
         while ok and (not args.frames or len(timings) < args.frames):
@@ -420,7 +429,8 @@ def main():
             if args.dark_regions:
                 quality["dark_cells"] = dark_regions(frame)
                 partial_frames += int(bool(quality["dark_cells"]))
-            quality.update(whiteout_metrics(frame))
+            quality.update(whiteout_metrics(frame, regions=args.white_regions))
+            bright_frames += int(bool(quality.get("white_cells")))
             white_frames += int(quality["whiteout_suspected"])
             black_frames += int(quality["near_black"])
             start = time.perf_counter()
@@ -460,6 +470,8 @@ def main():
                 warning = "NEAR WHITE"
             elif quality["near_black"]:
                 warning = "NEAR BLACK"
+            elif quality.get("white_cells"):
+                warning = "WHITE REGION"
             elif quality.get("dark_cells"):
                 warning = "DARK REGION"
             elif quality.get("cycle_suspected"):
@@ -479,6 +491,8 @@ def main():
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
     if args.dark_regions:
         summary["dark_region_frames"] = partial_frames
+    if args.white_regions:
+        summary["white_region_frames"] = bright_frames
     summary.update(repeat_cycle=args.repeat_cycle, tolerant_repeat=args.tolerant_repeat, sparse_blackout=args.sparse_blackout, robust_contrast=args.robust_contrast, stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)
