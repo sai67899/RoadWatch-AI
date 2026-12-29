@@ -221,8 +221,9 @@ class RepeatMonitor:
 
 
 class Tracker:
-    def __init__(self, *, allow_weak_chains=True, motion_gap=False):
+    def __init__(self, *, allow_weak_chains=True, motion_gap=False, prefer_direct=False):
         self.motion_gap = motion_gap
+        self.prefer_direct = prefer_direct
         self.velocity = {}
         self.allow_weak_chains = allow_weak_chains
         self.active = {}
@@ -242,7 +243,7 @@ class Tracker:
                 matches.append(k)
         return matches[0] if len(matches) == 1 else None
 
-    def _ordered(self, frame, detections, threshold, available):
+    def _ordered(self, frame, detections, threshold, available, reserved):
         weak, strong = [], []
         sole = {}
         claims = {}
@@ -262,6 +263,12 @@ class Tracker:
                 sole_claims[key] = sole_claims.get(key, 0) + 1
                 sole[key] = max(value, sole.get(key, 0))
             strong.append((detection, viable))
+
+        # Motion is a fallback. A single strong box with a clear direct
+        # match should not lose its ID to a higher-scoring projection.
+        if self.motion_gap and self.prefer_direct:
+            reserved.update(k for k, value in sole.items()
+                            if claims[k] == 1 and value >= .6)
 
         # Two fresh tracks, two strong boxes, and both prefer the same ID.
         # Giving that ID to the box with more to lose maximizes total IoU.
@@ -321,7 +328,8 @@ class Tracker:
         # Strong matches get first choice. A weak box can only continue a
         # same-class track from the previous frame. Require fresh strong
         # evidence before another weak match when the optional limit is enabled.
-        for label, score, box in self._ordered(frame, detections, threshold, available):
+        reserved = set()
+        for label, score, box in self._ordered(frame, detections, threshold, available, reserved):
             weak = score < threshold
             candidates = [(iou(box, self.active[k][1]), k) for k in available
                           if self._eligible(k, label, frame, weak)]
@@ -332,7 +340,10 @@ class Tracker:
                 continue
             recovered = None
             if self.motion_gap and not weak and overlap < .25:
-                recovered = self._recover(available, frame, label, box)
+                candidate = self._recover(available, frame, label, box)
+                # Check ambiguity before excluding reserved IDs.
+                if candidate not in reserved:
+                    recovered = candidate
             if overlap >= .25 or recovered is not None:
                 if recovered is not None:
                     key = recovered
@@ -384,6 +395,8 @@ def main():
                         help="Allow up to two levels of pixel jitter in repeat checks")
     parser.add_argument("--repeat-ignore", type=int, nargs=4, metavar=("X","Y","W","H"),
                         help="Exclude a fixed overlay from repeat checks only (pixels)")
+    parser.add_argument("--prefer-direct", action="store_true",
+                        help="With --motion-gap, protect unique strong last-box matches")
     parser.add_argument("--motion-gap", action="store_true",
                         help="Attempt constant-velocity association across short gaps")
     parser.add_argument("--limit-weak", action="store_true",
@@ -396,6 +409,8 @@ def main():
         parser.error("Use threshold between 0 and 1 and nonnegative frame limit")
     if args.continue_at is not None and not 0 < args.continue_at < args.threshold:
         parser.error("--continue-at must be positive and below --threshold")
+    if args.prefer_direct and not args.motion_gap:
+        parser.error("--prefer-direct requires --motion-gap")
     if args.limit_weak and args.continue_at is None:
         parser.error("--limit-weak requires --continue-at")
     cv.setNumThreads(4)
@@ -409,7 +424,8 @@ def main():
     except ValueError as error:
         parser.error(str(error))
     detector, tracker = Detector(args.continue_at or args.threshold), Tracker(
-        allow_weak_chains=not args.limit_weak, motion_gap=args.motion_gap)
+        allow_weak_chains=not args.limit_weak, motion_gap=args.motion_gap,
+        prefer_direct=args.prefer_direct)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     h, w = frame.shape[:2]
@@ -493,6 +509,8 @@ def main():
         summary["dark_region_frames"] = partial_frames
     if args.white_regions:
         summary["white_region_frames"] = bright_frames
+    if args.motion_gap:
+        summary["prefer_direct"] = args.prefer_direct
     summary.update(repeat_cycle=args.repeat_cycle, tolerant_repeat=args.tolerant_repeat, sparse_blackout=args.sparse_blackout, robust_contrast=args.robust_contrast, stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)

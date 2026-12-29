@@ -577,3 +577,37 @@ class WhiteRegionTests(unittest.TestCase):
         result = whiteout_metrics(frame, regions=True)
         self.assertTrue(result["whiteout_suspected"])
         self.assertEqual(result["white_cells"], [])
+
+
+class StoppedWalkerTests(unittest.TestCase):
+    def test_projection_cannot_take_clear_direct_match(self):
+        from stop_replay import scene
+        for gap in (1, 2, 3):
+            for score in (.70, .98):
+                direct, other = scene(True, gap, score=score)
+                self.assertEqual((direct["track"], direct["event"], direct["gap_frames"]),
+                                 (1, "reacquired", gap))
+                self.assertEqual((other["track"], other["event"]), (2, "new"))
+
+    def test_only_strong_same_class_evidence_reserves_track(self):
+        from stop_replay import scene
+        for kwargs in (dict(score=.30), dict(label="car"), dict(shift=-6)):
+            rows = scene(True, **kwargs)
+            self.assertEqual(rows[-1]["event"], "motion_reacquired")
+            self.assertEqual(rows[-1]["track"], 1)
+        self.assertEqual(len(scene(True, score=.30)), 1)
+
+    def test_direct_overlap_boundary_and_default(self):
+        from stop_replay import scene
+        self.assertEqual(scene(True, shift=-5)[0]["track"], 1)
+        self.assertEqual(scene(False)[0]["track"], 2)
+        self.assertEqual(scene(False, motion=False)[0]["track"], 1)
+
+    def test_reservation_does_not_resolve_ambiguous_projection(self):
+        def box(x, score=.9):
+            return "person", score, [x, 0, x+20, 40]
+        tracker = Tracker(motion_gap=True, prefer_direct=True)
+        tracker.update(0, [box(0), box(64)])
+        tracker.update(1, [box(8), box(56)])
+        rows = tracker.update(4, [box(32), box(8, .70)], .35)
+        self.assertEqual([r["event"] for r in rows], ["new", "reacquired"])

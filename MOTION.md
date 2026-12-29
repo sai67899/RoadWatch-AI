@@ -16,6 +16,8 @@ The last box spans pixels 8 to 28. The returning box spans 32 to 52. With zero o
 
 Two consecutive strong observations imply eight pixels per frame. Three steps after frame 1 the projected left edge is 32. If ordinary matching fails, the optional tracker accepts a strong detection after one to three missing frames only when exactly one available same-class projection reaches 0.60 overlap. Look for `motion_reacquired` in the event log.
 
+If another box is near the last observation, [compare the optional direct-match rule](STOP.md) before interpreting the recovered identity.
+
 ## When the method helps and when it fails
 
 The sweep combines four speeds (4, 6, 8 and 10 pixels per frame) with gaps of one to three frames. All boxes are 20 pixels wide and 40 high. Both modes receive identical inputs within each pair.
