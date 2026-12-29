@@ -521,3 +521,27 @@ class RepeatCycleTests(unittest.TestCase):
             result = monitor.observe(np.zeros((5, 5, 3), np.uint8))
             self.assertFalse(result["cycle_suspected"])
             self.assertEqual(result["stale_suspected"], i >= 3)
+
+
+class DensePairTests(unittest.TestCase):
+    def test_two_shared_choices_use_total_overlap(self):
+        import roadwatch
+        from dense_replay import replay
+        for x in (118, 119):
+            for reverse in (True, False):
+                self.assertEqual(replay(roadwatch, x, reverse), [1, 2])
+
+    def test_stale_tracks_and_third_claim_keep_score_order(self):
+        import roadwatch
+        from dense_replay import replay
+        self.assertEqual(replay(roadwatch, gap=True), [2, 1])
+        self.assertEqual(replay(roadwatch, extra=True), [2, 1, 3])
+
+    def test_weak_clutter_cannot_create_or_displace_a_track(self):
+        from dense_replay import person
+        tracker = Tracker()
+        tracker.update(0, [person(100, .95), person(140, .85)])
+        rows = tracker.update(1, [person(119, .92), person(80, .70),
+                                  person(100, .30)], .35)
+        self.assertEqual([(r["box"][0], r["track"]) for r in rows],
+                         [(80, 1), (119, 2)])

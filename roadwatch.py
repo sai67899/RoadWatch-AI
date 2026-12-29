@@ -256,6 +256,16 @@ class Tracker:
                 sole[key] = max(value, sole.get(key, 0))
             strong.append((detection, viable))
 
+        # Two fresh tracks, two strong boxes, and both prefer the same ID.
+        # Giving that ID to the box with more to lose maximizes total IoU.
+        margins = {}
+        for _, viable in strong:
+            if len(viable) == 2:
+                (best, key), (second, other) = sorted(viable, reverse=True)
+                if best > second:
+                    pair = (key, other)
+                    margins[pair] = max(margins.get(pair, 0), best - second)
+
         # Give a tighter sole claimant first choice when the competing
         # detection has a second fresh match. Keep score order otherwise.
         deferred = []
@@ -271,7 +281,11 @@ class Tracker:
                     all(self.active[k][2] == frame-1 for _, k in viable)):
                 # Only an isolated pair qualifies. Unrelated detections
                 # elsewhere in the frame cannot change this decision.
-                (value, key), (_, other) = sorted(viable, reverse=True)
+                (value, key), (alt, other) = sorted(viable, reverse=True)
+                if (claims[key] == claims[other] == 2 and value > alt
+                        and margins.get((key, other), 0) > value - alt + 1e-9):
+                    deferred.append(detection)
+                    continue
                 if claims[key] == 2 and claims[other] == 1 and sole.get(key, 0) > value:
                     deferred.append(detection)
                     continue

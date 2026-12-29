@@ -9,6 +9,7 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
 ## Where perception can fail
+- [Two walkers swap identities](DENSE.md). See how comparing both possible matches keeps nearby pedestrians distinct in a synthetic replay.
 - [Two old frames hide a live crossing](CYCLE.md). See why alternating images can defeat a freeze warning.
 - [Brightness jitter hides a frozen crossing](JITTER.md). See why frames can change even when the street view has stopped.
 - [Two blackout checks miss the same dark feed](GRID.md). See how a few bright pixels hid a lost view of a crossing.
@@ -118,7 +119,7 @@ Each run replaces the files in its output directory. Use a new directory to comp
 ## What happens
 
 1. OpenCV DNN runs pretrained [YOLOX from OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/object_detection_yolox) at 640 × 640. The program decodes the outputs, filters by objectness × class score, clips boxes to visible pixels and removes overlapping duplicates within each class. Labels cover people, bicycles, cars, motorcycles, buses and trucks.
-2. A simple tracker assigns each detection to the best available same-class box with intersection over union of at least 0.25. When an isolated pair of strong detections competes, the tighter single match can go first. Equal overlaps favor the most recently seen track. Tracks survive up to three missing frames. A return after a short gap is flagged for review.
+2. A simple tracker assigns each detection to the best available same-class box with intersection over union of at least 0.25. When an isolated pair of strong detections competes, the tighter single match can go first. When both boxes favor the same one of two fresh tracks and both can match either, the larger loss in overlap gets priority. Equal overlaps favor the most recently seen track. Tracks survive up to three missing frames. A return after a short gap is flagged for review.
 3. review.mp4 shows predicted boxes, track IDs and scores. events.jsonl contains one record per frame including empty frames, source time in seconds, processing latency and pixel boxes [left, top, right, bottom]. summary.json aggregates detections and timing. Latency excludes video decoding, rendering and writing.
 
 ## Splunk investigation
