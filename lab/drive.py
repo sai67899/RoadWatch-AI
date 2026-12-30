@@ -87,18 +87,53 @@ def train(sensor_dropout=False, seed=7, save=True):
     return model.eval()
 
 
-def instances(output):
+def _opposing_parts(mask, velocity):
+    """Split only two coherent groups with substantial opposing motion."""
+    if mask.sum() < 8:
+        return [mask]
+    positive = mask & (velocity > 0)
+    negative = mask & (velocity < 0)
+    if positive.sum() < 4 or negative.sum() < 4:
+        return [mask]
+    if velocity[positive].mean() < .45 or velocity[negative].mean() > -.45:
+        return [mask]
+    # Keep zero-motion cells with the nearest moving group.
+    stationary = mask & (velocity == 0)
+    if stationary.any():
+        distances = [cv2.distanceTransform((~part).astype(np.uint8), cv2.DIST_L2, 5)
+                     for part in (positive, negative)]
+        closer = distances[0] <= distances[1]
+        positive |= stationary & closer
+        negative |= stationary & ~closer
+    if any(cv2.connectedComponents(part.astype(np.uint8))[0] != 2
+           for part in (positive, negative)):
+        return [mask]
+    return [positive, negative]
+
+
+def instances(output, *, split_motion=True):
     semantic = output[:3].argmax(0)
-    count, ids, stats, centers = cv2.connectedComponentsWithStats(
+    count, ids, stats, _ = cv2.connectedComponentsWithStats(
         (semantic == 2).astype(np.uint8))
     objects = []
+    next_id = count
     for k in range(1, count):
         if stats[k, 4] < 4:
             continue
-        x, y = centers[k]
-        dy = float(np.clip(output[3][ids == k].mean(), -1, 1))
-        objects.append(dict(id=k, box=stats[k, :4].tolist(),
-                            future=[[x, y+t*dy] for t in range(1, 5)]))
+        mask = ids == k
+        parts = _opposing_parts(mask, output[3]) if split_motion else [mask]
+        for index, part in enumerate(parts):
+            key = k
+            if index:
+                key = next_id
+                next_id += 1
+                ids[part] = key
+            ys, xs = np.nonzero(part)
+            x, y = xs.mean(), ys.mean()
+            box = list(cv2.boundingRect(part.astype(np.uint8)))
+            dy = float(np.clip(output[3][part].mean(), -1, 1))
+            objects.append(dict(id=key, box=box,
+                                future=[[x, y+t*dy] for t in range(1, 5)]))
     return semantic, ids, objects
 
 

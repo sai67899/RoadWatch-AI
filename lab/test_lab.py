@@ -35,6 +35,40 @@ class LabTests(unittest.TestCase):
         obj = {"future": [[16,27]]*4}
         self.assertFalse(plan(np.ones((32,32)), [obj], "straight")["path"])
 
+    def test_opposing_corner_contact(self):
+        out = np.zeros((4, 32, 32))
+        out[2, 10:13, 10:13] = out[2, 13:16, 13:16] = 1
+        out[3, 10:13, 10:13] = -1
+        out[3, 13:16, 13:16] = 1
+        out[2, 20:22, 20:22] = 1
+        before, _, merged = instances(out, split_motion=False)
+        semantic, ids, objects = instances(out)
+        np.testing.assert_array_equal(semantic, before)
+        np.testing.assert_array_equal(ids > 0, semantic == 2)
+        self.assertEqual(len(merged), 2)
+        self.assertEqual(len({o["id"] for o in objects}), 3)
+        self.assertEqual(sorted(o["future"][-1] for o in objects),
+                         [[11., 7.], [14., 18.], [20.5, 20.5]])
+
+    def test_noise_and_incoherent_motion_stay_together(self):
+        out = np.zeros((4, 32, 32))
+        out[2, :6, :6] = 1
+        out[3] = 1
+        for n, speed in [(0, -1), (3, -1), (6, -.2)]:
+            out[3, 0, :n] = speed
+            self.assertEqual(len(instances(out)[2]), 1)
+        out[3, 0, :] = out[3, 5, :] = -1
+        self.assertEqual(len(instances(out)[2]), 1)
+
+    def test_stationary_bridge_preserves_cells(self):
+        out = np.zeros((4, 32, 32))
+        out[2, :5, :3] = 1
+        out[3, :2, :3] = .75
+        out[3, 3:5, :3] = -.75
+        _, ids, objects = instances(out)
+        self.assertEqual(len(objects), 2)
+        self.assertEqual(np.count_nonzero(ids), 15)
+
     def test_instances(self):
         out = np.zeros((4,32,32))
         out[2,5:8,5:8] = out[2,12:15,9:12] = 1

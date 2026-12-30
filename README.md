@@ -9,6 +9,7 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
 ## Where perception can fail
+- [Two obstacles become one forecast](lab/CORNER.md). Compare opposing motion in the synthetic sensor lab.
 - [A walker stops behind an obstruction](STOP.md). Compare motion predictions with the last visible position using `--motion-gap --prefer-direct`.
 - [A washed-out corner hides a pedestrian](GLARE.md). Use `--white-regions` to flag local loss of visibility in the video and logs.
 - [Two walkers swap identities](DENSE.md). See how comparing both possible matches keeps nearby pedestrians distinct in a synthetic replay.
