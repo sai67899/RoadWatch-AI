@@ -114,12 +114,16 @@ class Detector:
         return sorted(results, key=lambda d: -d[1])
 
 
-def retry_person(detector, image, detections):
-    """Retry empty person proposals, returning source coordinates and retry status."""
-    if any(label == "person" for label, _, _ in detections):
-        return detections, False
+def retry_person(detector, image, detections, *, tracker=None, frame=0, threshold=0.):
+    """Retry when no original person can start or continue a track."""
+    for label, score, box in detections:
+        if label != "person":
+            continue
+        if score >= threshold or tracker is None or tracker.can_continue(frame, label, box):
+            return detections, False
     width = image.shape[1]
-    combined = list(detections)
+    # Any original person proposals here are ineligible weak boxes.
+    combined = [d for d in detections if d[0] != "person"]
     for label, score, box in detector.detect(cv.flip(image, 1)):
         if label == "person":
             x1, y1, x2, y2 = box
@@ -234,6 +238,8 @@ class RepeatMonitor:
 
 
 class Tracker:
+    WEAK_IOU = .5
+
     def __init__(self, *, allow_weak_chains=True, motion_gap=False, prefer_direct=False):
         self.motion_gap = motion_gap
         self.prefer_direct = prefer_direct
@@ -333,6 +339,12 @@ class Tracker:
         return kind == label and (not weak or (
             seen == frame - 1 and (self.allow_weak_chains or not was_weak)))
 
+    def can_continue(self, frame, label, box):
+        """Check a weak proposal before assignment without mutating history."""
+        return any(self._eligible(k, label, frame, True)
+                   and iou(box, track[1]) >= self.WEAK_IOU
+                   for k, track in self.active.items())
+
     def update(self, frame, detections, threshold=0.):
         self.active = {k:v for k,v in self.active.items() if frame-v[2] <= 4}
         self.velocity = {k:v for k,v in self.velocity.items() if k in self.active}
@@ -349,7 +361,7 @@ class Tracker:
             # On exact overlap ties prefer the most recent observation.
             overlap, key = max(candidates, default=(0, 0), key=lambda match: (
                 match[0], self.active[match[1]][2], match[1]))
-            if weak and overlap < .5:
+            if weak and overlap < self.WEAK_IOU:
                 continue
             recovered = None
             if self.motion_gap and not weak and overlap < .25:
@@ -395,7 +407,7 @@ def main():
     lighting.add_argument("--lift-dark", action="store_true",
                         help="Apply bounded gain to dark detector inputs only")
     parser.add_argument("--mirror-person", action="store_true",
-                        help="Retry frames without person proposals using a horizontal flip")
+                        help="Retry when no person can start or continue a track")
     parser.add_argument("--white-regions", action="store_true",
                         help="Flag adjacent near-white cells in a 4x4 grid")
     parser.add_argument("--dark-regions", action="store_true",
@@ -474,7 +486,9 @@ def main():
             quality["input_gain"] = round(gain, 4)
             detections = detector.detect(image)
             if args.mirror_person:
-                detections, retried = retry_person(detector, image, detections)
+                detections, retried = retry_person(
+                    detector, image, detections, tracker=tracker, frame=n,
+                    threshold=args.threshold)
                 quality["mirror_retry"] = retried
                 retries += int(retried)
             rows = tracker.update(n, detections, args.threshold if args.continue_at else 0.)

@@ -12,7 +12,7 @@ The original YOLOX candidate scored 0.2776, below the 0.35 cutoff. Running the s
 
 ![The same frame now has a green box around the walker, track 1, score 46 percent](media/mirror-after.jpg)
 
-With `--mirror-person`, if the first pass produces no person proposal, the detector sees a horizontally flipped copy. Only person boxes from that retry are added. The score rose to 0.4615. In the 768-pixel-wide image, the flipped box spanned x = 185–232. Subtracting the endpoints in reverse order from 768 maps it back to 536–583. The tracker kept ID 1. This shows sensitivity to orientation on this frame. It does not isolate an internal network cause.
+With `--mirror-person`, if the first pass produces no person proposal that can start or continue a track, the detector sees a horizontally flipped copy. Only person boxes from that retry are added. The score rose to 0.4615. In the 768-pixel-wide image, the flipped box spanned x = 185–232. Subtracting the endpoints in reverse order from 768 maps it back to 536–583. The tracker kept ID 1. This shows sensitivity to orientation on this frame. It does not isolate an internal network cause.
 
 Both images are extracted from RoadWatch review videos of the same real [Intel IoT DevKit sample](https://github.com/intel-iot-devkit/sample-videos/blob/master/person-bicycle-car-detection.mp4) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). RoadWatch added the header and detection overlay. Only the retry input was mirrored. The [manual labels](DIM.md) cover presence, with no independent box annotations.
 
@@ -23,7 +23,7 @@ Both images are extracted from RoadWatch review videos of the same real [Intel I
 | Reacquisitions across frames 0–35 | 1 | 0 |
 | Detector calls across frames 0–35 | 36 | 52 |
 
-This is one walker and four empty controls. A second pass can introduce false positives and almost double inference work on empty footage. It skips frames with any person proposal, including weak ones when using `--continue-at`, so it cannot recover another missed person in a crowd. No GPU, vehicle hardware or real-time performance was tested.
+This is one walker and four empty controls. A second pass can introduce false positives and almost double inference work on empty footage. It skips frames with a strong person proposal or a [usable weak continuation](COLD.md), so it cannot recover another missed person in a crowd. No GPU, vehicle hardware or real-time performance was tested.
 
 ## Reproduce
 

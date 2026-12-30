@@ -643,3 +643,37 @@ class MirrorPersonTests(unittest.TestCase):
         detector.detect.return_value = [("bicycle", .9, [0, 0, 2, 3])]
         self.assertEqual(retry_person(detector, np.zeros((4, 4, 3), np.uint8), []),
                          ([], True))
+
+    def test_weak_cold_start_retries_without_promoting_weak_box(self):
+        from unittest.mock import Mock
+        from roadwatch import np, retry_person
+        detector = Mock()
+        frame = np.zeros((8, 10, 3), np.uint8)
+        weak = [("person", .27, [0, 0, 4, 6])]
+        for score, expected in [(.31, 0), (.46, 1)]:
+            detector.detect.return_value = [("person", score, [6, 0, 10, 6])]
+            tracker = Tracker()
+            boxes, retried = retry_person(detector, frame, weak, tracker=tracker,
+                                          frame=0, threshold=.35)
+            self.assertTrue(retried)
+            self.assertEqual(boxes, [("person", score, [0, 0, 4, 6])])
+            self.assertEqual(len(tracker.update(0, boxes, .35)), expected)
+
+    def test_eligible_weak_match_skips_retry_at_overlap_boundary(self):
+        from roadwatch import retry_person
+        tracker = Tracker()
+        tracker.update(0, [("person", .9, [0, 0, 6, 6])])
+        weak = [("person", .21, [2, 0, 8, 6])]
+        result = retry_person(None, None, weak, tracker=tracker, frame=1, threshold=.35)
+        self.assertEqual(result, (weak, False))
+        self.assertEqual(tracker.update(1, weak, .35)[0]["event"], "continued_low")
+
+    def test_stale_distant_wrong_class_and_limited_weak_history(self):
+        tracker = Tracker(allow_weak_chains=False)
+        box = [0, 0, 4, 6]
+        tracker.update(0, [("person", .9, box)])
+        self.assertFalse(tracker.can_continue(2, "person", box))
+        self.assertFalse(tracker.can_continue(1, "person", [5, 0, 9, 6]))
+        self.assertFalse(tracker.can_continue(1, "bicycle", box))
+        tracker.update(1, [("person", .27, box)], .35)
+        self.assertFalse(tracker.can_continue(2, "person", box))

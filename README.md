@@ -9,6 +9,7 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
 ## Where perception can fail
+- [The first frame loses a walker](COLD.md). See how weak detections blocked a second look when a clip started mid-crossing.
 - [A second look finds the missing walker](MIRROR.md). Compare actual frame 30 outputs with and without `--mirror-person` at the same threshold.
 - [The model sees an obstacle but the path crosses it](lab/SEGMENT.md). See what happens between sampled waypoints.
 - [Two obstacles become one forecast](lab/CORNER.md). Compare opposing motion in the synthetic sensor lab.
