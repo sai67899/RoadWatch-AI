@@ -611,3 +611,35 @@ class StoppedWalkerTests(unittest.TestCase):
         tracker.update(1, [box(8), box(56)])
         rows = tracker.update(4, [box(32), box(8, .70)], .35)
         self.assertEqual([r["event"] for r in rows], ["new", "reacquired"])
+
+
+class MirrorPersonTests(unittest.TestCase):
+    def test_restore_coordinates_and_keep_original_vehicle(self):
+        from unittest.mock import Mock
+        from roadwatch import np, retry_person
+        frame = np.arange(5*9*3, dtype=np.uint8).reshape(5, 9, 3)
+        original = frame.copy()
+        vehicle = ("car", .51, [0, 1, 6, 5])
+        detector = Mock()
+        detector.detect.return_value = [
+            ("person", .84, [0, 1, 3, 5]), ("person", .45, [7, 0, 9, 4]),
+            ("car", .95, [2, 0, 5, 4])]
+        result, retried = retry_person(detector, frame, [vehicle])
+        self.assertTrue(retried)
+        self.assertEqual(result, [("person", .84, [6, 1, 9, 5]), vehicle,
+                                  ("person", .45, [0, 0, 2, 4])])
+        np.testing.assert_array_equal(detector.detect.call_args.args[0], original[:, ::-1])
+        np.testing.assert_array_equal(frame, original)
+
+    def test_existing_weak_person_skips_retry(self):
+        from roadwatch import retry_person
+        weak = [("person", .21, [0, 0, 4, 6])]
+        self.assertEqual(retry_person(None, None, weak), (weak, False))
+
+    def test_empty_retry_cannot_create_nonperson_tracks(self):
+        from unittest.mock import Mock
+        from roadwatch import np, retry_person
+        detector = Mock()
+        detector.detect.return_value = [("bicycle", .9, [0, 0, 2, 3])]
+        self.assertEqual(retry_person(detector, np.zeros((4, 4, 3), np.uint8), []),
+                         ([], True))

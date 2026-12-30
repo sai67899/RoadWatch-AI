@@ -114,6 +114,19 @@ class Detector:
         return sorted(results, key=lambda d: -d[1])
 
 
+def retry_person(detector, image, detections):
+    """Retry empty person proposals, returning source coordinates and retry status."""
+    if any(label == "person" for label, _, _ in detections):
+        return detections, False
+    width = image.shape[1]
+    combined = list(detections)
+    for label, score, box in detector.detect(cv.flip(image, 1)):
+        if label == "person":
+            x1, y1, x2, y2 = box
+            combined.append((label, score, [width-x2, y1, width-x1, y2]))
+    return sorted(combined, key=lambda d: -d[1]), True
+
+
 def iou(a, b):
     def area(box):
         return max(0, box[2]-box[0]) * max(0, box[3]-box[1])
@@ -381,6 +394,8 @@ def main():
                           help="Extend bounded gain smoothly to median 100")
     lighting.add_argument("--lift-dark", action="store_true",
                         help="Apply bounded gain to dark detector inputs only")
+    parser.add_argument("--mirror-person", action="store_true",
+                        help="Retry frames without person proposals using a horizontal flip")
     parser.add_argument("--white-regions", action="store_true",
                         help="Flag adjacent near-white cells in a 4x4 grid")
     parser.add_argument("--dark-regions", action="store_true",
@@ -436,7 +451,7 @@ def main():
     timings, counts, gaps = [], {}, 0
     monitor = RepeatMonitor(args.repeat_ignore, tolerant=args.tolerant_repeat, cycle=args.repeat_cycle)
     bright_frames = partial_frames = black_frames = white_frames = 0
-    continued = 0
+    continued = retries = mirror_frames = 0
     with (out/"events.jsonl").open("w") as log:
         while ok and (not args.frames or len(timings) < args.frames):
             n = len(timings)
@@ -457,7 +472,14 @@ def main():
             elif args.lift_dark or args.normalize_dark:
                 image, gain = lift_dark(frame, continuous=args.normalize_dark)
             quality["input_gain"] = round(gain, 4)
-            rows = tracker.update(n, detector.detect(image), args.threshold if args.continue_at else 0.)
+            detections = detector.detect(image)
+            if args.mirror_person:
+                detections, retried = retry_person(detector, image, detections)
+                quality["mirror_retry"] = retried
+                retries += int(retried)
+            rows = tracker.update(n, detections, args.threshold if args.continue_at else 0.)
+            if args.mirror_person and retried:
+                mirror_frames += int(any(row["label"] == "person" for row in rows))
             ms = round((time.perf_counter()-start)*1000, 2)
             timings.append(ms)
             for row in rows:
@@ -509,6 +531,8 @@ def main():
         summary["dark_region_frames"] = partial_frames
     if args.white_regions:
         summary["white_region_frames"] = bright_frames
+    if args.mirror_person:
+        summary.update(mirror_retries=retries, mirror_person_frames=mirror_frames)
     if args.motion_gap:
         summary["prefer_direct"] = args.prefer_direct
     summary.update(repeat_cycle=args.repeat_cycle, tolerant_repeat=args.tolerant_repeat, sparse_blackout=args.sparse_blackout, robust_contrast=args.robust_contrast, stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
