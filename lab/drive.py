@@ -137,6 +137,27 @@ def instances(output, *, split_motion=True):
     return semantic, ids, objects
 
 
+def segment_cells(start, end):
+    """Yield cells traversed between centers, excluding corner-only contact."""
+    x, y = start
+    dx, dy = end[0] - x, end[1] - y
+    sx, sy = np.sign(dx), np.sign(dy)
+    nx, ny = abs(dx), abs(dy)
+    ix = iy = 0
+    yield x, y
+    while ix < nx or iy < ny:
+        # Compare the next half-cell boundary times without dividing.
+        tx = (2*ix + 1)*ny
+        ty = (2*iy + 1)*nx
+        if tx <= ty:
+            x += sx
+            ix += 1
+        if ty <= tx:
+            y += sy
+            iy += 1
+        yield x, y
+
+
 def plan(semantic, objects, command):
     """Score smooth candidate paths on the predicted grid, in cells per tick."""
     target = {"left": 10, "straight": 16, "right": 22}[command]
@@ -146,7 +167,9 @@ def plan(semantic, objects, command):
         for t in range(1, 5):
             x = round(16+(end-16)*(t/4)**2)
             y = 30-3*t
-            if semantic[y, x] != 1 or any(
+            start = path[-1] if path else (16, 30)
+            if any(semantic[row, col] != 1
+                   for col, row in segment_cells(start, (x, y))) or any(
                 abs(x-o["future"][t-1][0]) <= 2 and abs(y-o["future"][t-1][1]) <= 3
                 for o in objects
             ):

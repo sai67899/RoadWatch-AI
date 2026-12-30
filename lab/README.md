@@ -32,7 +32,7 @@ print(out.shape)  # (1, 4, 32, 32)
 - Three aligned channels approximate appearance, LiDAR hits and signed radar motion. The generator samples rectangles on straight roads. Appearance is derived from noisy labels. The range and motion channels are sparse samples of ground truth. This makes the task much easier than raw sensor processing.
 - Three convolution layers predict background, road and obstacle scores plus vertical motion per cell. Training uses weighted cross entropy and obstacle-only motion loss. The last 80 of 240 updates use fixed-scale INT8 fake quantization on weights and inputs. The export includes quantize/dequantize nodes. Actual kernel precision depends on the runtime.
 - Connected components split obstacle regions into instance IDs. Regions under four cells are excluded from object forecasts. [Opposing motion can separate touching objects](CORNER.md). Other touching objects may merge. This is a simple semantic and instance map, without a learned panoptic head or persistent global mapping.
-- Four-step forecasts extrapolate constant vertical motion. A rule-based planner samples four positions per path and returns a first grid step or a stop. It ignores dynamics, intervening cells and uncertainty. Commands are fixed choices. This is not a trained control policy or a safety system.
+- Four-step forecasts extrapolate constant vertical motion. A rule-based planner checks [road cells between waypoints](SEGMENT.md) and returns a first grid step or a stop. It still samples moving forecasts only at four waypoints and ignores dynamics and uncertainty. Commands are fixed choices. This is not a trained control policy or a safety system.
 
 ## Sensor stress test
 

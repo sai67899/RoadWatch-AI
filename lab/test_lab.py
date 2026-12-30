@@ -1,7 +1,7 @@
 import unittest
 import numpy as np
 import torch
-from drive import Fusion, instances, plan, scenes, mask_sensor
+from drive import segment_cells, Fusion, instances, plan, scenes, mask_sensor
 from migrate import convert
 
 
@@ -22,6 +22,37 @@ class LabTests(unittest.TestCase):
             data[f"conv{i}/bias"] = layer.bias.detach().numpy()
         x = scenes(9, 2)[0]
         torch.testing.assert_close(net(x), convert(data)(x))
+
+    def test_segment_cells(self):
+        for end, cells in [
+            ((0, 0), [(0, 0)]),
+            ((2, 0), [(0, 0), (1, 0), (2, 0)]),
+            ((0, -2), [(0, 0), (0, -1), (0, -2)]),
+            ((2, 2), [(0, 0), (1, 1), (2, 2)]),
+            ((-2, 1), [(0, 0), (-1, 0), (-1, 1), (-2, 1)]),
+        ]:
+            self.assertEqual(list(segment_cells((0, 0), end)), cells)
+            self.assertEqual(list(segment_cells(end, (0, 0))), cells[::-1])
+
+    def test_small_obstacle_between_waypoints(self):
+        out = np.zeros((4, 32, 32))
+        out[1] = 1
+        out[2, 23, 15:18] = 2
+        grid, _, objects = instances(out)
+        self.assertFalse(objects)
+        path = plan(grid, objects, "straight")["path"]
+        self.assertEqual(len(path), 4)
+        self.assertNotEqual(path[-1][0], 16)
+        self.assertTrue(all(grid[y, x] == 1 for a, b in zip([[16, 30]]+path, path)
+                            for x, y in segment_cells(a, b)))
+
+    def test_first_segment_and_off_path_controls(self):
+        road = np.ones((32, 32))
+        road[23, 9:12] = 2
+        self.assertEqual(plan(road, [], "straight")["path"][-1], [16, 18])
+        for value in (0, 2):
+            road[28, 15:18] = value
+            self.assertFalse(plan(road, [], "straight")["path"])
 
     def test_blocked(self):
         self.assertEqual(plan(np.zeros((32,32)), [], "left")["forward_step"], 0)
