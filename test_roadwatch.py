@@ -677,3 +677,38 @@ class MirrorPersonTests(unittest.TestCase):
         self.assertFalse(tracker.can_continue(1, "bicycle", box))
         tracker.update(1, [("person", .27, box)], .35)
         self.assertFalse(tracker.can_continue(2, "person", box))
+
+
+class BicycleRetryTests(unittest.TestCase):
+    def test_shared_pass_maps_both_classes_once(self):
+        from unittest.mock import Mock
+        from roadwatch import retry_missing, np
+        detector = Mock()
+        detector.detect.return_value = [
+            ("person", .6, [0, 1, 3, 4]), ("bicycle", .8, [2, 3, 7, 6]),
+            ("truck", .95, [0, 0, 4, 5])]
+        frame = np.zeros((6, 11, 3), np.uint8)
+        boxes, retried = retry_missing(detector, frame, [], {"person", "bicycle"})
+        detector.detect.assert_called_once()
+        self.assertEqual(retried, {"person", "bicycle"})
+        self.assertEqual(boxes, [("bicycle", .8, [4, 3, 9, 6]),
+                                 ("person", .6, [8, 1, 11, 4])])
+
+    def test_existing_walker_survives_bicycle_retry(self):
+        from unittest.mock import Mock
+        from roadwatch import retry_missing, np
+        detector = Mock()
+        detector.detect.return_value = [person, ("bicycle", .8, [0, 0, 4, 5])]
+        frame = np.zeros((30, 20, 3), np.uint8)
+        boxes, retried = retry_missing(detector, frame, [person], {"person", "bicycle"})
+        self.assertEqual(retried, {"bicycle"})
+        self.assertEqual(boxes, [person, ("bicycle", .8, [16, 0, 20, 5])])
+
+    def test_usable_weak_bicycle_skips_retry(self):
+        from roadwatch import retry_missing
+        tracker = Tracker()
+        tracker.update(0, [("bicycle", .8, [0, 0, 6, 4])])
+        weak = [("bicycle", .25, [1, 0, 7, 4])]
+        result = retry_missing(None, None, weak, {"bicycle"}, tracker=tracker,
+                               frame=1, threshold=.35)
+        self.assertEqual(result, (weak, set()))

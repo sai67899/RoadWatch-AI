@@ -114,21 +114,27 @@ class Detector:
         return sorted(results, key=lambda d: -d[1])
 
 
-def retry_person(detector, image, detections, *, tracker=None, frame=0, threshold=0.):
-    """Retry when no original person can start or continue a track."""
+def retry_missing(detector, image, detections, labels, *, tracker=None, frame=0, threshold=0.):
+    """Use one mirrored inference for all requested classes lacking usable boxes."""
+    missing = set(labels)
     for label, score, box in detections:
-        if label != "person":
-            continue
-        if score >= threshold or tracker is None or tracker.can_continue(frame, label, box):
-            return detections, False
+        if label in missing and (score >= threshold or tracker is None
+                                 or tracker.can_continue(frame, label, box)):
+            missing.remove(label)
+    if not missing:
+        return detections, missing
     width = image.shape[1]
-    # Any original person proposals here are ineligible weak boxes.
-    combined = [d for d in detections if d[0] != "person"]
+    combined = [d for d in detections if d[0] not in missing]
     for label, score, box in detector.detect(cv.flip(image, 1)):
-        if label == "person":
+        if label in missing:
             x1, y1, x2, y2 = box
             combined.append((label, score, [width-x2, y1, width-x1, y2]))
-    return sorted(combined, key=lambda d: -d[1]), True
+    return sorted(combined, key=lambda d: -d[1]), missing
+
+
+def retry_person(detector, image, detections, **kwargs):
+    boxes, missing = retry_missing(detector, image, detections, {"person"}, **kwargs)
+    return boxes, bool(missing)
 
 
 def iou(a, b):
@@ -406,6 +412,8 @@ def main():
                           help="Extend bounded gain smoothly to median 100")
     lighting.add_argument("--lift-dark", action="store_true",
                         help="Apply bounded gain to dark detector inputs only")
+    parser.add_argument("--mirror-bicycle", action="store_true",
+                        help="Retry when no bicycle can start or continue a track")
     parser.add_argument("--mirror-person", action="store_true",
                         help="Retry when no person can start or continue a track")
     parser.add_argument("--white-regions", action="store_true",
@@ -463,7 +471,10 @@ def main():
     timings, counts, gaps = [], {}, 0
     monitor = RepeatMonitor(args.repeat_ignore, tolerant=args.tolerant_repeat, cycle=args.repeat_cycle)
     bright_frames = partial_frames = black_frames = white_frames = 0
-    continued = retries = mirror_frames = 0
+    continued = retries = 0
+    mirror_counts = {label: 0 for label, enabled in
+                     (("person", args.mirror_person), ("bicycle", args.mirror_bicycle))
+                     if enabled}
     with (out/"events.jsonl").open("w") as log:
         while ok and (not args.frames or len(timings) < args.frames):
             n = len(timings)
@@ -485,15 +496,17 @@ def main():
                 image, gain = lift_dark(frame, continuous=args.normalize_dark)
             quality["input_gain"] = round(gain, 4)
             detections = detector.detect(image)
-            if args.mirror_person:
-                detections, retried = retry_person(
-                    detector, image, detections, tracker=tracker, frame=n,
-                    threshold=args.threshold)
-                quality["mirror_retry"] = retried
-                retries += int(retried)
+            if mirror_counts:
+                detections, missing = retry_missing(
+                    detector, image, detections, mirror_counts, tracker=tracker,
+                    frame=n, threshold=args.threshold)
+                quality["mirror_retry"] = bool(missing)
+                quality["mirror_classes"] = sorted(missing)
+                retries += int(bool(missing))
             rows = tracker.update(n, detections, args.threshold if args.continue_at else 0.)
-            if args.mirror_person and retried:
-                mirror_frames += int(any(row["label"] == "person" for row in rows))
+            if mirror_counts:
+                for label in missing:
+                    mirror_counts[label] += int(any(row["label"] == label for row in rows))
             ms = round((time.perf_counter()-start)*1000, 2)
             timings.append(ms)
             for row in rows:
@@ -545,8 +558,10 @@ def main():
         summary["dark_region_frames"] = partial_frames
     if args.white_regions:
         summary["white_region_frames"] = bright_frames
-    if args.mirror_person:
-        summary.update(mirror_retries=retries, mirror_person_frames=mirror_frames)
+    if mirror_counts:
+        summary["mirror_retries"] = retries
+        for label, count in mirror_counts.items():
+            summary[f"mirror_{label}_frames"] = count
     if args.motion_gap:
         summary["prefer_direct"] = args.prefer_direct
     summary.update(repeat_cycle=args.repeat_cycle, tolerant_repeat=args.tolerant_repeat, sparse_blackout=args.sparse_blackout, robust_contrast=args.robust_contrast, stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
