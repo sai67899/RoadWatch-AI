@@ -345,6 +345,46 @@ class Tracker:
         return kind == label and (not weak or (
             seen == frame - 1 and (self.allow_weak_chains or not was_weak)))
 
+    def resolve_vehicle_pairs(self, frame, detections, threshold):
+        """Resolve isolated car/truck duplicates before assigning track IDs."""
+        cars = [i for i, d in enumerate(detections) if d[0] == "car"]
+        trucks = [i for i, d in enumerate(detections) if d[0] == "truck"]
+        pairs = {}
+        for i in cars:
+            for j in trucks:
+                if iou(detections[i][2], detections[j][2]) >= .90:
+                    pairs.setdefault(i, []).append(j)
+                    pairs.setdefault(j, []).append(i)
+
+        def supported(detection):
+            label, _, box = detection
+            return any(kind == label and not weak and 1 <= frame-seen <= 2
+                       and iou(last, box) >= .60
+                       for kind, last, seen, weak in self.active.values())
+
+        removed = {}
+        for i in cars:
+            if len(pairs.get(i, [])) != 1:
+                continue
+            j = pairs[i][0]
+            if len(pairs[j]) != 1:
+                continue
+            high, low = sorted((i, j), key=lambda k: (-detections[k][1], k))
+            first, second = detections[high], detections[low]
+            if first[1] < threshold:
+                continue
+            a, b = supported(first), supported(second)
+            if a and b:
+                continue
+            # A recent track breaks near ties between two strong predictions.
+            if b and second[1] >= threshold and first[1]-second[1] <= .05:
+                high, low = low, high
+            label, score, box = detections[low]
+            removed[low] = dict(label=label, score=score, box=box,
+                                kept_label=detections[high][0],
+                                iou=iou(first[2], second[2]))
+        return [d for i, d in enumerate(detections) if i not in removed], list(removed.values())
+
     def can_continue(self, frame, label, box):
         """Check a weak proposal before assignment without mutating history."""
         return any(self._eligible(k, label, frame, True)
@@ -412,6 +452,8 @@ def main():
                           help="Extend bounded gain smoothly to median 100")
     lighting.add_argument("--lift-dark", action="store_true",
                         help="Apply bounded gain to dark detector inputs only")
+    parser.add_argument("--resolve-vehicles", action="store_true",
+                        help="Resolve near-identical car and truck boxes before tracking")
     parser.add_argument("--mirror-bicycle", action="store_true",
                         help="Retry when no bicycle can start or continue a track")
     parser.add_argument("--mirror-person", action="store_true",
@@ -471,7 +513,7 @@ def main():
     timings, counts, gaps = [], {}, 0
     monitor = RepeatMonitor(args.repeat_ignore, tolerant=args.tolerant_repeat, cycle=args.repeat_cycle)
     bright_frames = partial_frames = black_frames = white_frames = 0
-    continued = retries = 0
+    continued = retries = suppressed = 0
     mirror_counts = {label: 0 for label, enabled in
                      (("person", args.mirror_person), ("bicycle", args.mirror_bicycle))
                      if enabled}
@@ -503,6 +545,10 @@ def main():
                 quality["mirror_retry"] = bool(missing)
                 quality["mirror_classes"] = sorted(missing)
                 retries += int(bool(missing))
+            if args.resolve_vehicles:
+                detections, conflicts = tracker.resolve_vehicle_pairs(n, detections, args.threshold)
+                quality["suppressed_vehicles"] = conflicts
+                suppressed += len(conflicts)
             rows = tracker.update(n, detections, args.threshold if args.continue_at else 0.)
             if mirror_counts:
                 for label in missing:
@@ -554,6 +600,8 @@ def main():
     summary = dict(whiteout_frames=white_frames, near_black_frames=black_frames, stale_suspected_frames=monitor.flagged, frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
+    if args.resolve_vehicles:
+        summary["suppressed_vehicle_boxes"] = suppressed
     if args.dark_regions:
         summary["dark_region_frames"] = partial_frames
     if args.white_regions:

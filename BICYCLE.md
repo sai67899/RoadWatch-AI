@@ -14,7 +14,7 @@ The bicycle candidate scored about 0.19 in a diagnostic run with a 0.15 floor. T
 
 With `--mirror-bicycle`, RoadWatch retries a horizontally flipped view when no bicycle proposal can start or continue a track. The same YOLOX model scored the bicycle 0.556. Mapping the box back to the original image gave [530, 13, 576, 67]. The cutoff stayed at 0.35. This comparison shows sensitivity to orientation on this frame. It cannot explain which network features changed.
 
-The review overlays overlap at the top edge. Both logs also label the same vehicle on the left as a car and a truck. The retry leaves that duplicate unresolved. The object count in the header includes both labels.
+The review overlays overlap at the top edge. Both logs also label the same vehicle on the left as a car and a truck. The bicycle retry alone leaves that duplicate unresolved. See the [separate vehicle check](VEHICLE.md). The object count in the header includes both labels.
 
 ## Evidence from real footage
 

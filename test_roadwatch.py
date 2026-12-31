@@ -712,3 +712,41 @@ class BicycleRetryTests(unittest.TestCase):
         result = retry_missing(None, None, weak, {"bicycle"}, tracker=tracker,
                                frame=1, threshold=.35)
         self.assertEqual(result, (weak, set()))
+
+
+class VehiclePairTests(unittest.TestCase):
+    car = ("car", .52, [0, 0, 100, 100])
+    truck = ("truck", .55, [1, 1, 101, 101])
+
+    def test_history_breaks_close_scores_in_either_order(self):
+        tracker = Tracker()
+        tracker.update(0, [self.car])
+        for pair in ([self.truck, self.car], [self.car, self.truck]):
+            kept, log = tracker.resolve_vehicle_pairs(2, pair, .35)
+            self.assertEqual(kept, [self.car])
+            self.assertEqual(log[0]["label"], "truck")
+            self.assertEqual(log[0]["kept_label"], "car")
+            self.assertAlmostEqual(log[0]["iou"], 9801/10199)
+        self.assertEqual(tracker.resolve_vehicle_pairs(3, pair, .35)[0], [self.truck])
+
+    def test_no_suppression_for_distinct_vehicles_or_other_classes(self):
+        detections = [self.car, ("truck", .8, [20, 0, 120, 100]),
+                      ("person", .8, self.car[2]), ("bicycle", .7, self.car[2])]
+        self.assertEqual(Tracker().resolve_vehicle_pairs(1, detections, .35),
+                         (detections, []))
+
+    def test_ambiguous_pairs_and_two_prior_tracks_survive(self):
+        pair = [self.car, self.truck]
+        tracker = Tracker()
+        group = pair + [("car", .65, [2, 1, 102, 101])]
+        self.assertEqual(tracker.resolve_vehicle_pairs(0, group, .35), (group, []))
+        tracker.update(0, pair)
+        self.assertEqual(tracker.resolve_vehicle_pairs(1, pair, .35), (pair, []))
+
+    def test_no_weak_promotion_or_large_score_override(self):
+        tracker = Tracker()
+        tracker.update(0, [self.car])
+        for low, high in [(.34, .36), (.52, .8)]:
+            pair = [("car", low, self.car[2]), ("truck", high, self.truck[2])]
+            self.assertEqual(tracker.resolve_vehicle_pairs(1, pair, .35)[0], pair[1:])
+        self.assertEqual(tracker.resolve_vehicle_pairs(1, pair, .90), (pair, []))
