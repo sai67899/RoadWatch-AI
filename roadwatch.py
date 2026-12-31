@@ -132,12 +132,18 @@ def retry_missing(detector, image, detections, labels, *, tracker=None, frame=0,
     return sorted(combined, key=lambda d: -d[1]), missing
 
 
-def tile_bicycle(detector, image, detections, threshold):
-    """Retry an absent bicycle on two overlapping landscape crops."""
+def tile_bicycle(detector, image, detections, threshold, *, tracker=None, frame=0):
+    """Retry when no bicycle can start or continue a track on two overlapping landscape crops."""
     h, w = image.shape[:2]
     span = (3*w + 4)//5
-    if w <= h or span >= w or any(d[0] == "bicycle" for d in detections):
+    if w <= h or span >= w:
         return detections, False
+    if any(label == "bicycle" and (score >= threshold or tracker is None
+                                   or tracker.can_continue(frame, label, box))
+           for label, score, box in detections):
+        return detections, False
+    # A rejected weak box must neither duplicate a crop nor count as a hit.
+    detections = [d for d in detections if d[0] != "bicycle"]
     candidates = []
     for left in (0, w-span):
         for label, score, box in detector.detect(image[:, left:left+span]):
@@ -478,7 +484,7 @@ def main():
     parser.add_argument("--resolve-vehicles", action="store_true",
                         help="Resolve near-identical car and truck boxes before tracking")
     parser.add_argument("--tile-bicycle", action="store_true",
-                        help="Retry absent bicycle proposals on two overlapping landscape crops")
+                        help="Retry on two landscape crops if no bicycle can start or continue a track")
     parser.add_argument("--mirror-bicycle", action="store_true",
                         help="Retry when no bicycle can start or continue a track")
     parser.add_argument("--mirror-person", action="store_true",
@@ -572,7 +578,8 @@ def main():
                 quality["mirror_classes"] = sorted(missing)
                 retries += int(bool(missing))
             if args.tile_bicycle:
-                detections, tiled = tile_bicycle(detector, image, detections, args.threshold)
+                detections, tiled = tile_bicycle(
+                    detector, image, detections, args.threshold, tracker=tracker, frame=n)
                 quality["bicycle_tile_retry"] = tiled
                 tile_retries += int(tiled)
                 if tiled:

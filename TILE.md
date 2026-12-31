@@ -18,7 +18,7 @@ Both images are annotated RoadWatch outputs from real [Intel IoT DevKit footage]
 
 ## What changed
 
-With `--tile-bicycle`, if no bicycle proposal remains on a landscape frame, YOLOX processes two overlapping full-height views, each 60% of the width rounded up. In this clip a 461-pixel crop replaces the 768-pixel width for each extra pass. The bicycle appears about 1.67 times larger at the model input. This result is consistent with difficulty seeing a small object. Cropping also changes the surroundings and object position, so scale alone is unproven.
+With `--tile-bicycle`, if no bicycle can start or continue a track on a landscape frame, YOLOX processes two overlapping full-height views, each 60% of the width rounded up. In this clip a 461-pixel crop replaces the 768-pixel width for each extra pass. The bicycle appears about 1.67 times larger at the model input. This result is consistent with difficulty seeing a small object. Cropping also changes the surroundings and object position, so scale alone is unproven.
 
 Only bicycle boxes meeting the original threshold can be added. RoadWatch drops boxes touching an artificial cut, maps the rest back to the frame and keeps the higher score when overlap exceeds 0.45 intersection over union. The flag is off by default.
 
@@ -35,7 +35,7 @@ The extra detections were on 306–310. Each entry frame now has one bicycle box
 
 Across 16 frames, detector calls rose from 30 to 56. Entry clip p95 detection and tracking time rose from 747 to 1,477 ms on this CPU run. Timing varies with hardware and load. This is offline research with no vehicle hardware or real-time validation.
 
-A weak bicycle proposal can block the retry, as can an already detected bicycle beside a missed one. Large objects crossing both cuts can be discarded. Nearby bicycles can merge, and inconsistent boxes can still double count. A fully hidden bicycle has no visible evidence to enlarge.
+A usable bicycle can block the retry for a second missed bicycle. See the [weak proposal fix](WEAK_TILE.md) for the interaction with tracking. Large objects crossing both cuts can be discarded. Nearby bicycles can merge, and inconsistent boxes can still double count. A fully hidden bicycle has no visible evidence to enlarge.
 
 ## Reproduce
 

@@ -781,3 +781,34 @@ class BicycleTileTests(unittest.TestCase):
         for shape, boxes in [((8, 15, 3), weak), ((15, 8, 3), [])]:
             self.assertEqual(tile_bicycle(None, np.zeros(shape, np.uint8), boxes, .35),
                              (boxes, False))
+
+    def test_weak_bicycle_cannot_block_first_crop_detection(self):
+        from unittest.mock import Mock
+        from roadwatch import tile_bicycle, np
+        tracker = Tracker()
+        detector = Mock()
+        bike = ("bicycle", .60, [43, 0, 56, 18])
+        detector.detect.side_effect = [[], [("bicycle", .60, [3, 0, 16, 18])]]
+        image = np.zeros((50, 100, 3), np.uint8)
+        weak = ("bicycle", .20, bike[2])
+        rows, retried = tile_bicycle(detector, image, [weak, person], .35, tracker=tracker)
+        self.assertTrue(retried)
+        self.assertEqual(rows, [person, bike])
+        tracker.update(0, rows, .35)
+        self.assertEqual(tile_bicycle(None, image, [weak], .35, tracker=tracker, frame=1),
+                         ([weak], False))
+
+    def test_limited_weak_chain_with_empty_crops_is_no_hit(self):
+        from unittest.mock import Mock
+        from roadwatch import tile_bicycle, np
+        tracker = Tracker(allow_weak_chains=False)
+        box = [10, 1, 19, 20]
+        weak = [("bicycle", .2, box)]
+        tracker.update(0, [("bicycle", .8, box)], .35)
+        tracker.update(1, weak, .35)
+        detector = Mock()
+        detector.detect.return_value = []
+        image = np.zeros((50, 100, 3), np.uint8)
+        self.assertEqual(tile_bicycle(detector, image, weak, .35, tracker=tracker, frame=2),
+                         ([], True))
+        self.assertEqual(detector.detect.call_count, 2)
