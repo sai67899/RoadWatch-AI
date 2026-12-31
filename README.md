@@ -8,6 +8,8 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
+[Search past tracking gaps with Mem0](recall/README.md) using the included event log. This optional offline tool runs after tracking.
+
 ## Where perception can fail
 - [Why a weak bicycle box blocked a second look](WEAK_TILE.md). See the first frame of a real clip with tracking enabled.
 - [Five frames before the first bicycle box](TILE.md). Compare overlapping crops with a full-frame mirror retry on real footage.
