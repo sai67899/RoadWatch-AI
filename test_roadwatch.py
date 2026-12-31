@@ -750,3 +750,34 @@ class VehiclePairTests(unittest.TestCase):
             pair = [("car", low, self.car[2]), ("truck", high, self.truck[2])]
             self.assertEqual(tracker.resolve_vehicle_pairs(1, pair, .35)[0], pair[1:])
         self.assertEqual(tracker.resolve_vehicle_pairs(1, pair, .90), (pair, []))
+
+
+class BicycleTileTests(unittest.TestCase):
+    def test_overlap_duplicate_and_source_coordinates(self):
+        from unittest.mock import Mock
+        from roadwatch import tile_bicycle, np
+        detector = Mock()
+        detector.detect.side_effect = [
+            [("bicycle", .52, [42, 0, 55, 18]), ("car", .98, [2, 0, 22, 9])],
+            [("bicycle", .84, [3, 0, 16, 18]), ("bicycle", .27, [22, 3, 32, 15])]]
+        rows, retried = tile_bicycle(detector, np.zeros((50, 100, 3), np.uint8),
+                                     [person], .35)
+        self.assertTrue(retried)
+        self.assertEqual(rows, [person, ("bicycle", .84, [43, 0, 56, 18])])
+
+    def test_odd_width_keeps_outer_edges_and_rejects_seams(self):
+        from unittest.mock import Mock
+        from roadwatch import tile_bicycle, np
+        detector = Mock()
+        detector.detect.return_value = [("bicycle", .7, [0, 1, 9, 13]),
+                                        ("bicycle", .6, [50, 4, 61, 21])]
+        rows, _ = tile_bicycle(detector, np.zeros((50, 101, 3), np.uint8), [], .35)
+        self.assertEqual(rows, [("bicycle", .7, [0, 1, 9, 13]),
+                                ("bicycle", .6, [90, 4, 101, 21])])
+
+    def test_existing_bicycle_or_portrait_skips_work(self):
+        from roadwatch import tile_bicycle, np
+        weak = [("bicycle", .2, [0, 0, 4, 6])]
+        for shape, boxes in [((8, 15, 3), weak), ((15, 8, 3), [])]:
+            self.assertEqual(tile_bicycle(None, np.zeros(shape, np.uint8), boxes, .35),
+                             (boxes, False))

@@ -9,6 +9,7 @@ An offline computer vision portfolio project by Sai Uppala. The tracker follows 
 The preview combines two excerpts from the Intel IoT DevKit video credited below. The full video includes the intervening frames.
 
 ## Where perception can fail
+- [Five frames before the first bicycle box](TILE.md). Compare overlapping crops with a full-frame mirror retry on real footage.
 - [One car counted twice](VEHICLE.md). Check overlapping car and truck labels with `--resolve-vehicles`.
 - [A bicycle vanishes beside a person](BICYCLE.md). See how `--mirror-bicycle` restores three missed detections at the frame edge.
 - [The first frame loses a walker](COLD.md). See how weak detections blocked a second look when a clip started mid-crossing.
