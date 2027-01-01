@@ -108,3 +108,39 @@ class GapTest(unittest.TestCase):
                 for n in range(29, 32)]
         self.assertIn("  frames 29..31: continuous candidate ID 8",
                       list(compare([gap], rows, context=True)))
+
+    def test_skipped_frames_are_not_reported_as_absent(self):
+        from gaps import compare
+        data = [{"frame": 29, "detections": []},
+                {"frame": 30, "observation_skipped": True, "detections": []},
+                {"frame": 31, "detections": [{"track": 1, "label": "person",
+                                               "event": "reacquired", "gap_frames": 1}]}]
+        rows = list(map(json.dumps, data))
+        matches = list(summaries(rows, "held"))
+        self.assertIn("skipped repeats 30", matches[0])
+        result = list(compare(matches, rows, context=True))
+        self.assertIn("  frame 30: observation skipped (repeat)", result)
+        self.assertIn("unverified", result[1])
+
+    def test_repeated_same_id_cannot_confirm_fresh_continuity(self):
+        from gaps import compare
+        gap = "held | person track 1 missing frames 30 through 30 (1 frame gap), reacquired at frame 31"
+        rows = [json.dumps({"frame": n, "repeat_count": int(n == 30),
+                            "detections": [{"label": "person", "track": 1, "score": .85}]})
+                for n in (29, 30, 31)]
+        result = list(compare([gap], rows, context=True))
+        self.assertIn("unverified", result[1])
+        self.assertIn("repeat suspected", result[2])
+
+    def test_mixed_gap_query_filters_exact_skipped_frames(self):
+        from store import Store
+        from unittest.mock import Mock
+        store = Store.__new__(Store)
+        store.filters = {}
+        store.db = Mock()
+        gap = ("held | person track 1 missing frames 30 through 31 (2 frame gap), "
+               "reacquired at frame 32 | skipped repeats 30 | prefix " + "a"*64)
+        store.db.get_all.return_value = {"results": [{"memory": gap}]}
+        self.assertEqual(store.search("person skipped 30"), [gap])
+        self.assertFalse(store.search("person skipped 31"))
+        self.assertEqual(store.search("person missing 31"), [gap])

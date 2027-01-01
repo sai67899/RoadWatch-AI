@@ -11,7 +11,7 @@ Work in progress as of January 1, 2027. No vehicle deployment or real-time valid
 | Night and weather | [Simulated shadow](SHADOW.md), [artificial dimming](DIM.md), [glare](GLARE.md), simulated blur | Real night, rain, fog and snow untested |
 | Emergency vehicles | Generic car and truck labels only | No emergency classification or response tests |
 | Construction and lane ambiguity | [Synthetic obstacle lab](lab/SEGMENT.md) | No lane detector, work-zone or temporary marking evaluation |
-| Sensor outages | [Simulated LiDAR loss](README.md#what-if-lidar-goes-silent), [frozen video](STALL.md) | Physical sensor failures untested |
+| Sensor outages | [Simulated LiDAR loss](README.md#what-if-lidar-goes-silent), [empty freeze](STALL.md), [held pedestrian](HELD.md) | Physical sensor failures untested |
 
 ## Verification
 
@@ -20,6 +20,7 @@ Work in progress as of January 1, 2027. No vehicle deployment or real-time valid
 - [x] Dec 31 · [Crop continuation and Mem0 input check](BRIDGE.md). 93 tracker, 12 lab and 9 recall tests passed. Matching replay accepted, unblurred replay rejected. Legacy logs lack input verification.
 - [x] Jan 1 · [Mixed exposure and partial entry](SHADOW.md). First report 17 → 15. Frame 14 still missed. Passed 96 tracker, 12 lab and 11 recall tests. Demo decoded without errors.
 - [x] Jan 1 · Compared shadow and blur separately with Mem0 context. Cross-clip mismatch rejected, duplicate import added zero records.
+- [x] Jan 1 · [Held pedestrian](HELD.md). Three repeated observations skipped, zero skips on 36 original frames. Mem0 recovered the skipped interval after restart and rejected mismatched footage. Passed 98 tracker, 12 lab and 14 recall tests. Demo decoded.
 - [ ] Jan 2 · Repeat indexing and comparison on additional aligned clips. Check mismatched inputs and false matches.
 - [ ] Jan 3 · Rebuild clean environments, rerun documented commands and suites, review all links and media.
 - [ ] Jan 4 · Verify from 8 AM, target tested main revision by 6 PM, recheck at 10 PM. Report outstanding limits.

@@ -39,3 +39,9 @@ This check assumes intact logs. It cannot verify later frames, individual timest
 ### Did one track span the gap?
 
 Add `--context` to `--compare` for a [matched shadow example with source frames](../SHADOW.md). The report examines one frame before and after the historical gap as well as every frame inside. One detection of the requested class with the same candidate ID throughout is continuous. Missing detections or ID changes interrupt it, multiple detections make it ambiguous and missing log rows leave it unavailable. The same number across different runs does not establish identity. Even a continuous ID can switch people.
+
+### Which gaps contained repeated images?
+
+Use [held, source frames 30–32](../HELD.md) to reproduce a skipped observation search. With `--skip-exact-repeats`, reacquisition summaries list the skipped frame numbers inside each gap. Query `person skipped 31` to require frame 31 itself to have been skipped. Use `person missing 31` for any gap including that frame. Only gaps ending in reacquisition are indexed. A long freeze can expire the track and leave no gap summary.
+
+When a comparison window includes a repeat or a stale warning, `--context` reports that fresh continuity is unverified even if the ID stays constant. A skipped observation is distinct from an empty detector result. Old logs without repeat fields cannot support this check.

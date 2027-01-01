@@ -893,3 +893,41 @@ class LocalShadowTests(unittest.TestCase):
             result, gain = lift_shadows(image)
             self.assertIs(result, image)
             self.assertEqual(gain, 1)
+
+
+class SkipRepeatTests(unittest.TestCase):
+    def test_exact_repeats_age_tracks_without_retries(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from roadwatch import main, np
+        image = np.full((60, 100, 3), 120, np.uint8)
+        changed = image.copy()
+        changed[0, 0, 0] += 1
+        with tempfile.TemporaryDirectory() as tmp, patch("roadwatch.Detector") as detector, \
+                patch("roadwatch.cv.VideoCapture") as capture, patch("roadwatch.cv.VideoWriter"), \
+                patch("builtins.print"), patch("sys.argv", [
+                    "roadwatch.py", "test", "--out", tmp, "--skip-exact-repeats",
+                    "--mirror-person", "--tile-person"]):
+            capture.return_value.get.return_value = 12
+            capture.return_value.read.side_effect = [
+                (True, image.copy()), (True, image.copy()), (True, changed), (False, None)]
+            detector.return_value.detect.return_value = [person]
+            main()
+            rows = list(map(json.loads, (Path(tmp)/"events.jsonl").read_text().splitlines()))
+            self.assertEqual(detector.return_value.detect.call_count, 2)
+            self.assertEqual([r["observation_skipped"] for r in rows], [False, True, False])
+            self.assertEqual(rows[1]["detections"], [])
+            self.assertFalse(rows[1]["mirror_retry"] or rows[1]["person_tile_retry"])
+            self.assertEqual(rows[2]["detections"][0]["gap_frames"], 1)
+            self.assertEqual(rows[2]["detections"][0]["track"], 1)
+
+    def test_approximate_comparison_cannot_skip_observations(self):
+        from unittest.mock import patch
+        from roadwatch import main
+        for flags in (["--tolerant-repeat"], ["--repeat-ignore", "0", "0", "1", "1"]):
+            with patch("sys.argv", ["roadwatch.py", "--skip-exact-repeats", *flags]), \
+                    patch("sys.stderr"), self.assertRaises(SystemExit) as error:
+                main()
+            self.assertEqual(error.exception.code, 2)

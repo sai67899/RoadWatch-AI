@@ -1,5 +1,6 @@
 """Index RoadWatch reacquisition events after a replay."""
 import argparse
+from collections import deque
 import json
 import re
 from pathlib import Path
@@ -8,10 +9,14 @@ from store import Store
 
 
 def summaries(lines, clip):
+    # Tracker IDs can return after at most three missed frames.
+    skipped = deque(maxlen=3)
     for line in lines:
         if not line.strip():
             continue
         row = json.loads(line)
+        if row.get("observation_skipped"):
+            skipped.append(int(row["frame"]))
         for detection in row["detections"]:
             if detection.get("event") not in ("reacquired", "motion_reacquired"):
                 continue
@@ -27,6 +32,9 @@ def summaries(lines, clip):
             if prefix is not None and not re.fullmatch(r"[0-9a-f]{64}", prefix):
                 raise ValueError("Invalid decoded input fingerprint")
             evidence = f" | prefix {prefix}" if prefix else ""
+            held = [str(n) for n in skipped if end-gap <= n < end]
+            if held:
+                evidence = " | skipped repeats " + ",".join(held) + evidence
             yield (f"{clip} | {detection['label']} track {detection['track']} "
                    f"missing frames {end-gap} through {end-1} "
                    f"({gap} frame gap), reacquired at frame {end}{evidence}")
@@ -51,6 +59,7 @@ def compare(matches, lines, *, context=False):
     """Report same-class evidence in aligned frames, never infer identity."""
     frames = {}
     prefixes = {}
+    repeats = {}
     for line in lines:
         if not line.strip():
             continue
@@ -59,6 +68,10 @@ def compare(matches, lines, *, context=False):
         if n in frames:
             raise ValueError(f"Duplicate replay frame {n}")
         frames[n] = row["detections"]
+        if row.get("observation_skipped"):
+            repeats[n] = "observation skipped (repeat)"
+        elif row.get("repeat_count") or row.get("stale_suspected"):
+            repeats[n] = "repeat suspected"
         prefixes[n] = row.get("input_prefix_sha256")
     for summary in matches:
         details = summary.split(" | ", 1)[1]
@@ -74,14 +87,21 @@ def compare(matches, lines, *, context=False):
                 raise ValueError(f"Replay input mismatch through frame {end+1}")
             yield f"  decoded input matched through frame {end+1}"
         if context:
-            yield f"  frames {start-1}..{end+1}: {continuity(frames, label, start, end)}"
+            status = continuity(frames, label, start, end)
+            if any(n in repeats for n in range(start-1, end+2)):
+                status = "fresh continuity unverified (repeat evidence)"
+            yield f"  frames {start-1}..{end+1}: {status}"
         for n in range(start, end + 1):
             if n not in frames:
                 yield f"  frame {n}: unavailable"
                 continue
+            if n in repeats and not frames[n]:
+                yield f"  frame {n}: {repeats[n]}"
+                continue
             boxes = [f"track {d['track']} score {d['score']:.3f}"
                      for d in frames[n] if d["label"] == label]
-            yield f"  frame {n}: {label} " + (", ".join(boxes) or "absent")
+            note = f" ({repeats[n]})" if n in repeats else ""
+            yield f"  frame {n}: {label} " + (", ".join(boxes) or "absent") + note
 
 
 def main():

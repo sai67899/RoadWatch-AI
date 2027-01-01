@@ -527,6 +527,8 @@ def main():
                         help="Allow one bright pixel per 10000 inspected pixels in blackout checks")
     parser.add_argument("--blackout-ignore", type=int, nargs=4, metavar=("X","Y","W","H"),
                         help="Exclude a fixed overlay from near-black checks only (pixels)")
+    parser.add_argument("--skip-exact-repeats", action="store_true",
+                        help="Advance time without observations on identical decoded frames")
     parser.add_argument("--repeat-cycle", action="store_true",
                         help="Flag exact alternating two-frame loops")
     parser.add_argument("--tolerant-repeat", action="store_true",
@@ -553,6 +555,8 @@ def main():
         parser.error("--prefer-direct requires --motion-gap")
     if args.limit_weak and args.continue_at is None:
         parser.error("--limit-weak requires --continue-at")
+    if args.skip_exact_repeats and (args.tolerant_repeat or args.repeat_ignore):
+        parser.error("--skip-exact-repeats requires exact full-frame comparison")
     cv.setNumThreads(4)
     cap = cv.VideoCapture(args.video or asset("street.mp4"))
     ok, frame = cap.read()
@@ -577,7 +581,7 @@ def main():
     timings, counts, gaps = [], {}, 0
     monitor = RepeatMonitor(args.repeat_ignore, tolerant=args.tolerant_repeat, cycle=args.repeat_cycle)
     bright_frames = partial_frames = black_frames = white_frames = 0
-    continued = retries = suppressed = 0
+    continued = retries = suppressed = skipped = 0
     tile_counts = {label: [0, 0] for label, enabled in
                    (("person", args.tile_person), ("bicycle", args.tile_bicycle)) if enabled}
     mirror_counts = {label: 0 for label, enabled in
@@ -608,22 +612,34 @@ def main():
             elif args.lift_dark or args.normalize_dark:
                 image, gain = lift_dark(frame, continuous=args.normalize_dark)
             quality["input_gain"] = round(gain, 4)
-            detections = detector.detect(image)
-            if mirror_counts:
-                detections, missing = retry_missing(
-                    detector, image, detections, mirror_counts, tracker=tracker,
-                    frame=n, threshold=args.threshold)
-                quality["mirror_retry"] = bool(missing)
-                quality["mirror_classes"] = sorted(missing)
-                retries += int(bool(missing))
-            for target, stats in tile_counts.items():
-                detections, tiled = tile_missing(
-                    detector, image, detections, args.threshold, target=target,
-                    tracker=tracker, frame=n)
-                quality[f"{target}_tile_retry"] = tiled
-                if tiled:
-                    stats[0] += 1
-                    stats[1] += int(any(d[0] == target for d in detections))
+            skip = args.skip_exact_repeats and quality["repeat_count"] > 0
+            if args.skip_exact_repeats:
+                quality["observation_skipped"] = skip
+            if skip:
+                # Age tracks normally. No inference pass may refresh stale boxes.
+                skipped += 1
+                detections, missing = [], set()
+                if mirror_counts:
+                    quality.update(mirror_retry=False, mirror_classes=[])
+                for target in tile_counts:
+                    quality[f"{target}_tile_retry"] = False
+            else:
+                detections = detector.detect(image)
+                if mirror_counts:
+                    detections, missing = retry_missing(
+                        detector, image, detections, mirror_counts, tracker=tracker,
+                        frame=n, threshold=args.threshold)
+                    quality["mirror_retry"] = bool(missing)
+                    quality["mirror_classes"] = sorted(missing)
+                    retries += int(bool(missing))
+                for target, stats in tile_counts.items():
+                    detections, tiled = tile_missing(
+                        detector, image, detections, args.threshold, target=target,
+                        tracker=tracker, frame=n)
+                    quality[f"{target}_tile_retry"] = tiled
+                    if tiled:
+                        stats[0] += 1
+                        stats[1] += int(any(d[0] == target for d in detections))
             if args.resolve_vehicles:
                 detections, conflicts = tracker.resolve_vehicle_pairs(n, detections, args.threshold)
                 quality["suppressed_vehicles"] = conflicts
@@ -658,7 +674,9 @@ def main():
             cv.putText(canvas,f"{n/fps:06.2f}s     FRAME {n:04}     OBJECTS {len(rows)}",
                        (190,34),0,.56,(246,246,246),1,cv.LINE_AA)
             warning = None
-            if quality["whiteout_suspected"]:
+            if skip:
+                warning = "REPEAT - NO NEW OBSERVATION"
+            elif quality["whiteout_suspected"]:
                 warning = "NEAR WHITE"
             elif quality["near_black"]:
                 warning = "NEAR BLACK"
@@ -684,6 +702,8 @@ def main():
     for target, (attempts, hits) in tile_counts.items():
         summary[f"{target}_tile_retries"] = attempts
         summary[f"{target}_tile_hits"] = hits
+    if args.skip_exact_repeats:
+        summary["skipped_repeat_frames"] = skipped
     if args.lift_shadows:
         summary["lift_shadows"] = True
     if args.resolve_vehicles:
