@@ -13,6 +13,7 @@ The preview combines two excerpts from the Intel IoT DevKit video credited below
 [January 4 release checklist](RELEASE.md) · [Replay and compare a pedestrian gap](BLUR.md)
 
 ## Where perception can fail
+- [A weak crop keeps the walker in view](BRIDGE.md). Check frame 30 and compare matching inputs with offline Mem0.
 - [Why a weak bicycle box blocked a second look](WEAK_TILE.md). See the first frame of a real clip with tracking enabled.
 - [Five frames before the first bicycle box](TILE.md). Compare overlapping crops with a full-frame mirror retry on real footage.
 - [One car counted twice](VEHICLE.md). Check overlapping car and truck labels with `--resolve-vehicles`.

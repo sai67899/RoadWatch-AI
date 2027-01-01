@@ -12,7 +12,7 @@ The person is still visible. On this blurred frame, YOLOX scored the full view 0
 
 ![A green box encloses the walker, reacquired as track 1 at 48 percent](media/blur-after.jpg)
 
-With optional `--tile-person`, if no person can start or continue a track after any mirror pass, RoadWatch checks two overlapping landscape crops. The right crop scores 0.481 and maps to [531, 279, 596, 388]. The cutoff stays at 0.35. The crop enlarges the walker and changes the context. We cannot isolate which mattered. Frame 30 still fails.
+With optional `--tile-person`, if no person can start or continue a track after any mirror pass, RoadWatch checks two overlapping landscape crops. The right crop scores 0.481 and maps to [531, 279, 596, 388]. The cutoff stays at 0.35. The crop enlarges the walker and changes the context. We cannot isolate which mattered. Frame 30 still fails with these settings. See the [continuation follow-up](BRIDGE.md).
 
 ## Before · real entry, frame 14
 

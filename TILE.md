@@ -20,7 +20,7 @@ Both images are annotated RoadWatch outputs from real [Intel IoT DevKit footage]
 
 With `--tile-bicycle`, if no bicycle can start or continue a track on a landscape frame, YOLOX processes two overlapping full-height views, each 60% of the width rounded up. In this clip a 461-pixel crop replaces the 768-pixel width for each extra pass. The bicycle appears about 1.67 times larger at the model input. This result is consistent with difficulty seeing a small object. Cropping also changes the surroundings and object position, so scale alone is unproven.
 
-Only bicycle boxes meeting the original threshold can be added. RoadWatch drops boxes touching an artificial cut, maps the rest back to the frame and keeps the higher score when overlap exceeds 0.45 intersection over union. The flag is off by default.
+New IDs require the original threshold. With `--continue-at`, a [weak crop](BRIDGE.md) can continue a matching track. RoadWatch drops boxes touching an artificial cut, maps the rest back to the frame and keeps the higher score when overlap exceeds 0.45 intersection over union. The flag is off by default.
 
 ## Matched CPU replay
 

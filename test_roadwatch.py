@@ -834,3 +834,32 @@ class PersonTileTests(unittest.TestCase):
         image = np.zeros((50, 100, 3), np.uint8)
         self.assertEqual(tile_missing(None, image, weak, .35, target="person",
                                       tracker=tracker, frame=1), (weak, False))
+
+
+class WeakCropTests(unittest.TestCase):
+    def test_right_crop_continues_only_after_mapping(self):
+        from unittest.mock import Mock
+        from roadwatch import tile_missing, np
+        tracker = Tracker(allow_weak_chains=False)
+        tracker.update(0, [("person", .85, [50, 5, 70, 45])], .35)
+        detector = Mock()
+        detector.detect.side_effect = [[], [("person", .31, [10, 5, 30, 45])]] * 2
+        image = np.zeros((50, 100, 3), np.uint8)
+        boxes, _ = tile_missing(detector, image, [], .35, target="person", tracker=tracker, frame=1)
+        self.assertEqual(boxes, [("person", .31, [50, 5, 70, 45])])
+        self.assertEqual(tracker.update(1, boxes, .35)[0]["event"], "continued_low")
+        self.assertEqual(tile_missing(detector, image, [], .35, target="person",
+                                      tracker=tracker, frame=2), ([], True))
+
+    def test_no_weak_crop_birth_or_transfer(self):
+        from unittest.mock import Mock
+        from roadwatch import tile_missing, np
+        detector = Mock()
+        detector.detect.return_value = [("person", .31, [5, 5, 15, 15])]
+        for previous in ([], [("person", .8, [5, 25, 15, 45])],
+                         [("bicycle", .8, [5, 5, 15, 15])]):
+            tracker = Tracker()
+            tracker.update(0, previous, .35)
+            image = np.zeros((50, 100, 3), np.uint8)
+            self.assertEqual(tile_missing(detector, image, [], .35, target="person",
+                                          tracker=tracker, frame=1), ([], True))

@@ -23,14 +23,19 @@ def summaries(lines, clip):
                 raise ValueError("Unexpected road-user label")
             if type(detection["track"]) is not int or detection["track"] < 1:
                 raise ValueError("Expected a positive numeric track ID")
+            prefix = row.get("input_prefix_sha256")
+            if prefix is not None and not re.fullmatch(r"[0-9a-f]{64}", prefix):
+                raise ValueError("Invalid decoded input fingerprint")
+            evidence = f" | prefix {prefix}" if prefix else ""
             yield (f"{clip} | {detection['label']} track {detection['track']} "
                    f"missing frames {end-gap} through {end-1} "
-                   f"({gap} frame gap), reacquired at frame {end}")
+                   f"({gap} frame gap), reacquired at frame {end}{evidence}")
 
 
 def compare(matches, lines):
     """Report same-class evidence in aligned frames, never infer identity."""
     frames = {}
+    prefixes = {}
     for line in lines:
         if not line.strip():
             continue
@@ -39,11 +44,20 @@ def compare(matches, lines):
         if n in frames:
             raise ValueError(f"Duplicate replay frame {n}")
         frames[n] = row["detections"]
+        prefixes[n] = row.get("input_prefix_sha256")
     for summary in matches:
         details = summary.split(" | ", 1)[1]
         label = details.split()[0]
         start, end = map(int, re.search(r"missing frames (\d+) through (\d+)", details).groups())
         yield summary
+        expected = details.partition(" | prefix ")[2]
+        if expected:
+            actual = prefixes.get(end + 1)
+            if not actual:
+                raise ValueError(f"Missing input fingerprint at return frame {end+1}")
+            if expected != actual:
+                raise ValueError(f"Replay input mismatch through frame {end+1}")
+            yield f"  decoded input matched through frame {end+1}"
         for n in range(start, end + 1):
             if n not in frames:
                 yield f"  frame {n}: unavailable"
@@ -75,8 +89,13 @@ def main():
     if args.query:
         matches = store.search(args.query, clip=args.clip)
         if args.compare and matches:
+            if any(" | prefix " not in item for item in matches):
+                print("Warning: historical input without fingerprint. Alignment unverified.")
             with args.compare.open(encoding="utf8") as stream:
-                matches = list(compare(matches, stream))
+                try:
+                    matches = list(compare(matches, stream))
+                except ValueError as error:
+                    parser.error(str(error))
         print("\n".join(matches) or "No matching gaps")
 
 

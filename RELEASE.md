@@ -7,7 +7,7 @@ Status on December 31: in progress. No vehicle deployment or real-time validatio
 | Priority | Evidence available | Open work |
 |---|---|---|
 | Sudden pedestrian entry | [Real partial entry at frame 14](BLUR.md), first report 15 → 14 | No sudden road crossing from behind a vehicle |
-| Occlusion and tracking | [Real bicycle edge](TILE.md), [simulated stop](STOP.md), [blurred pedestrian](BLUR.md) | Frame 30 still missed under blur. No crowded street benchmark |
+| Occlusion and tracking | [Real bicycle edge](TILE.md), [simulated stop](STOP.md), [blurred pedestrian](BLUR.md) | [Frame 30 recovered with weak continuation](BRIDGE.md) on simulated blur. No crowded street benchmark |
 | Night and weather | [Artificial dimming](DIM.md), [glare](GLARE.md), simulated blur | Real night, rain, fog and snow untested |
 | Emergency vehicles | Generic car and truck labels only | No emergency classification or response tests |
 | Construction and lane ambiguity | [Synthetic obstacle lab](lab/SEGMENT.md) | No lane detector, work-zone or temporary marking evaluation |
@@ -17,6 +17,7 @@ Status on December 31: in progress. No vehicle deployment or real-time validatio
 
 - [x] Dec 31 · Reviewed code, open issues, previous changes and documented cases. Decoded all 200 [demo](RoadWatch-demo.mp4) frames with FFmpeg (16.67 s).
 - [x] Dec 31 · [Matched replay](BLUR.md) and local Mem0 comparison. Passed 91 tracker, 12 lab and 7 recall tests, including restart, duplicate import, wrong label and wrong frame. CPU only.
+- [x] Dec 31 · [Crop continuation and Mem0 input check](BRIDGE.md). 93 tracker, 12 lab and 9 recall tests passed. Matching replay accepted, unblurred replay rejected. Legacy logs lack input verification.
 - [ ] Jan 1 · Expand failure checks, prioritizing remaining visibility and entry misses. Record unresolved scenarios.
 - [ ] Jan 2 · Repeat indexing and comparison on additional aligned clips. Check mismatched inputs and false matches.
 - [ ] Jan 3 · Rebuild clean environments, rerun documented commands and suites, review all links and media.

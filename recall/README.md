@@ -28,4 +28,10 @@ Follow the [matched replay commands and frame evidence](../BLUR.md). The example
 
 Previously a bicycle query matched a person solely through shared words and numbers. Search now scans up to 10,000 local Mem0 summaries for all query words. Numeric terms must fall inside the missing interval. Track numbers and return frames do not count. Use `--clip` for an exact historical ID. Both regular and motion-based reacquisitions are indexed. Keep IDs anonymous and use letters, digits, hyphens or underscores.
 
-With `--compare FILE`, supply the historical clip ID and a candidate log from the same source with identical frame numbering. The tool cannot verify alignment. It lists same-class tracks and scores, distinguishing absent detections from unavailable frames. Track IDs can differ across runs. No new log or database is committed. Recall never feeds the tracker.
+With `--compare FILE`, supply the historical clip ID and a candidate log from the same source with identical frame numbering. Without input fingerprints the tool warns that alignment is unverified. It lists same-class tracks and scores, distinguishing absent detections from unavailable frames. Track IDs can differ across runs. No new log or database is committed. Recall never feeds the tracker.
+
+### Check that the replay inputs match
+
+See [bridge, source frame 30](../BRIDGE.md) for a matched run and an intentional mismatch. Use `--fingerprint` in both RoadWatch runs. Each log row records a cumulative SHA-256 digest of dimensions, reported frame rate and decoded BGR pixels from frame zero, before image corrections and annotations. Mem0 stores the return-frame digest in the local gap summary. Comparing a fingerprinted gap requires a matching digest on that frame. A missing or different digest stops the comparison. Use a fresh clip ID when upgrading old logs.
+
+This check assumes intact logs. It cannot verify later frames, individual timestamps or object identity. Decoder or frame-rate differences can reject otherwise similar clips. The new field is optional and adds CPU work. Keep the logs and database local.

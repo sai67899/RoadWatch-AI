@@ -147,13 +147,19 @@ def tile_missing(detector, image, detections, threshold, *, target, tracker=None
     candidates = []
     for left in (0, w-span):
         for label, score, box in detector.detect(image[:, left:left+span]):
-            if label != target or score < threshold:
+            if label != target:
                 continue
             x1, y1, x2, y2 = box
             # Reject cuts at internal seams but retain the real frame edges.
             if (left and x1 == 0) or (not left and x2 == span):
                 continue
-            candidates.append((label, score, [left+x1, y1, left+x2, y2]))
+            mapped = [left+x1, y1, left+x2, y2]
+            # The detector enforces the configured lower floor. Weak crops
+            # need a prior match in source coordinates and cannot start IDs.
+            if score < threshold and (tracker is None or
+                                      not tracker.can_continue(frame, label, mapped)):
+                continue
+            candidates.append((label, score, mapped))
     kept = []
     for proposal in sorted(candidates, key=lambda d: -d[1]):
         if all(iou(proposal[2], other[2]) <= .45 for other in kept):
@@ -518,6 +524,8 @@ def main():
                         help="Require a strong match between weak continuations")
     parser.add_argument("--continue-at", type=float,
                         help="Optional lower score floor for matching existing IDs")
+    parser.add_argument("--fingerprint", action="store_true",
+                        help="Record cumulative decoded input hashes for local replay comparison")
     parser.add_argument("--out", default="runs/demo")
     args = parser.parse_args()
     if not 0 < args.threshold < 1 or args.frames < 0:
@@ -545,6 +553,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     h, w = frame.shape[:2]
     fps = cap.get(cv.CAP_PROP_FPS) or 30
+    fingerprint = hashlib.sha256(f"{w}x{h}@{fps!r}:BGR8".encode()) if args.fingerprint else None
     writer = cv.VideoWriter(str(out/"review.mp4"), cv.VideoWriter_fourcc(*"mp4v"), fps, (w,h+54))
     if not writer.isOpened():
         raise RuntimeError("MP4 writer unavailable")
@@ -561,6 +570,9 @@ def main():
         while ok and (not args.frames or len(timings) < args.frames):
             n = len(timings)
             quality = monitor.observe(frame)
+            if fingerprint is not None:
+                fingerprint.update(frame.tobytes())
+                quality["input_prefix_sha256"] = fingerprint.hexdigest()
             quality["near_black"] = near_black(frame, args.blackout_ignore, sparse=args.sparse_blackout)
             if args.dark_regions:
                 quality["dark_cells"] = dark_regions(frame)

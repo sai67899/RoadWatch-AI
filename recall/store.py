@@ -71,7 +71,7 @@ class Store:
                 continue
             match = re.fullmatch(
                 r"([a-z]+) track [0-9]+ missing frames ([0-9]+) through ([0-9]+) "
-                r"\([0-9]+ frame gap\), reacquired at frame [0-9]+", details)
+                r"\([0-9]+ frame gap\), reacquired at frame [0-9]+(?: \| prefix [0-9a-f]{64})?", details)
             if not match:
                 continue
             label, start, end = match.groups()
@@ -80,6 +80,6 @@ class Store:
                 continue
             if any(t.isdigit() and not int(start) <= int(t) <= int(end) for t in terms):
                 continue
-            if {t for t in terms if not t.isdigit()} <= tokens(text):
+            if {t for t in terms if not t.isdigit()} <= tokens(text.partition(" | prefix ")[0]):
                 matches.append(text)
         return sorted(matches)

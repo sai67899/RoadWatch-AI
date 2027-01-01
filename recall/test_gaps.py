@@ -65,3 +65,24 @@ class GapTest(unittest.TestCase):
         gap = "demo | person track 1 missing frames 30 through 30 (1 frame gap), reacquired at frame 31"
         row = json.dumps({"frame": 30, "detections": [{"label": "person", "track": 8, "score": .48}]})
         self.assertEqual(list(compare([gap], [row])), [gap, "  frame 30: person track 8 score 0.480"])
+
+    def test_fingerprint_checks_return_frame_before_comparison(self):
+        from gaps import compare
+        row = {"frame": 31, "input_prefix_sha256": "a"*64,
+               "detections": [{"event": "reacquired", "label": "person", "track": 1,
+                               "gap_frames": 1}]}
+        matches = list(summaries([json.dumps(row)], "demo"))
+        result = list(compare(matches, [json.dumps(row)]))
+        self.assertIn("  decoded input matched through frame 31", result)
+        self.assertIn("  frame 30: unavailable", result)
+        for fingerprint in (None, "b"*64):
+            row["input_prefix_sha256"] = fingerprint
+            with self.assertRaises(ValueError):
+                list(compare(matches, [json.dumps(row)]))
+
+    def test_reject_invalid_fingerprint(self):
+        row = {"frame": 8, "input_prefix_sha256": "not a digest",
+               "detections": [{"event": "reacquired", "label": "person", "track": 2,
+                               "gap_frames": 1}]}
+        with self.assertRaises(ValueError):
+            list(summaries([json.dumps(row)], "demo"))
