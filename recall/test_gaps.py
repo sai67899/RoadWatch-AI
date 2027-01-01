@@ -86,3 +86,25 @@ class GapTest(unittest.TestCase):
                                "gap_frames": 1}]}
         with self.assertRaises(ValueError):
             list(summaries([json.dumps(row)], "demo"))
+
+    def test_candidate_context_checks_both_neighbors_and_id_changes(self):
+        from gaps import continuity
+        person = {"track": 8, "label": "person"}
+        other = {"track": 7, "label": "person"}
+        rows = {i: [person] for i in range(28, 32)}
+        self.assertEqual(continuity(rows, "person", 29, 30), "continuous candidate ID 8")
+        for frame in rows:
+            for detections, reason in [([other], "ID changed"), ([], "missing detection"),
+                                       ([person, other], "ambiguous")]:
+                self.assertIn(reason, continuity({**rows, frame: detections}, "person", 29, 30))
+        del rows[28]
+        self.assertEqual(continuity(rows, "person", 29, 30), "unavailable")
+
+    def test_context_never_matches_historical_id_by_number(self):
+        from gaps import compare
+        gap = "demo | person track 1 missing frames 30 through 30 (1 frame gap), reacquired at frame 31"
+        rows = [json.dumps({"frame": n, "detections": [
+            {"track": 8, "label": "person", "score": .71}, {"track": 1, "label": "car"}]})
+                for n in range(29, 32)]
+        self.assertIn("  frames 29..31: continuous candidate ID 8",
+                      list(compare([gap], rows, context=True)))

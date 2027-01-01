@@ -35,3 +35,7 @@ With `--compare FILE`, supply the historical clip ID and a candidate log from th
 See [bridge, source frame 30](../BRIDGE.md) for a matched run and an intentional mismatch. Use `--fingerprint` in both RoadWatch runs. Each log row records a cumulative SHA-256 digest of dimensions, reported frame rate and decoded BGR pixels from frame zero, before image corrections and annotations. Mem0 stores the return-frame digest in the local gap summary. Comparing a fingerprinted gap requires a matching digest on that frame. A missing or different digest stops the comparison. Use a fresh clip ID when upgrading old logs.
 
 This check assumes intact logs. It cannot verify later frames, individual timestamps or object identity. Decoder or frame-rate differences can reject otherwise similar clips. The new field is optional and adds CPU work. Keep the logs and database local.
+
+### Did one track span the gap?
+
+Add `--context` to `--compare` for a [matched shadow example with source frames](../SHADOW.md). The report examines one frame before and after the historical gap as well as every frame inside. One detection of the requested class with the same candidate ID throughout is continuous. Missing detections or ID changes interrupt it, multiple detections make it ambiguous and missing log rows leave it unavailable. The same number across different runs does not establish identity. Even a continuous ID can switch people.

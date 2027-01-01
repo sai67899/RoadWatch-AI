@@ -66,6 +66,21 @@ def lift_dark(frame, *, continuous=False):
     return cv.convertScaleAbs(frame, alpha=gain), gain
 
 
+def lift_shadows(frame):
+    """Lift locally dark neighborhoods, protecting bright pixels and black."""
+    gray = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
+    local = cv.boxFilter(gray, cv.CV_32F, (31, 31))
+    # A bright pixel inside a dark region should not inherit its full gain.
+    if np.count_nonzero(local < 40) < .01 * gray.size:
+        return frame, 1.0
+    gain = np.clip(1 + (40 - local) / 4, 1, 8)
+    gain = np.minimum(gain, 255.0 / np.maximum(frame.max(axis=2), 1).astype(np.float32))
+    gain[gray == 0] = 1
+    if gain.max() == 1:
+        return frame, 1.0
+    return np.rint(frame * gain[:, :, None]).astype(np.uint8), float(gain.max())
+
+
 class Detector:
     def __init__(self, threshold):
         self.net = cv.dnn.readNetFromONNX(asset("model.onnx"))
@@ -488,6 +503,8 @@ def main():
                           help="Allow up to 0.5 percent extreme pixels during contrast estimation")
     lighting.add_argument("--stretch-contrast", action="store_true",
                           help="Expand narrow midtone ranges for inference only")
+    lighting.add_argument("--lift-shadows", action="store_true",
+                          help="Apply local bounded gain to dark neighborhoods for inference")
     lighting.add_argument("--normalize-dark", action="store_true",
                           help="Extend bounded gain smoothly to median 100")
     lighting.add_argument("--lift-dark", action="store_true",
@@ -586,6 +603,8 @@ def main():
             if args.stretch_contrast or args.robust_contrast:
                 image, gain, offset = stretch_contrast(frame, robust=args.robust_contrast)
                 quality["input_offset"] = round(offset, 4)
+            elif args.lift_shadows:
+                image, quality["max_shadow_gain"] = lift_shadows(frame)
             elif args.lift_dark or args.normalize_dark:
                 image, gain = lift_dark(frame, continuous=args.normalize_dark)
             quality["input_gain"] = round(gain, 4)
@@ -665,6 +684,8 @@ def main():
     for target, (attempts, hits) in tile_counts.items():
         summary[f"{target}_tile_retries"] = attempts
         summary[f"{target}_tile_hits"] = hits
+    if args.lift_shadows:
+        summary["lift_shadows"] = True
     if args.resolve_vehicles:
         summary["suppressed_vehicle_boxes"] = suppressed
     if args.dark_regions:

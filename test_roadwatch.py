@@ -863,3 +863,33 @@ class WeakCropTests(unittest.TestCase):
             image = np.zeros((50, 100, 3), np.uint8)
             self.assertEqual(tile_missing(detector, image, [], .35, target="person",
                                           tracker=tracker, frame=1), ([], True))
+
+
+class LocalShadowTests(unittest.TestCase):
+    def test_bright_background_and_shadow(self):
+        from roadwatch import lift_shadows, np
+        image = np.full((64, 128, 3), 133, np.uint8)
+        image[:, 80:] = [6, 8, 10]
+        original = image.copy()
+        corrected, gain = lift_shadows(image)
+        self.assertEqual(gain, 8)
+        self.assertEqual(corrected[32, 110].tolist(), [48, 64, 80])
+        np.testing.assert_array_equal(corrected[:, :70], image[:, :70])
+        np.testing.assert_array_equal(image, original)
+
+    def test_black_and_bright_pixel_in_shadow(self):
+        from roadwatch import lift_shadows, np
+        image = np.full((48, 48, 3), 8, np.uint8)
+        image[12, 12] = 0
+        image[20, 20] = [255, 190, 50]
+        corrected, _ = lift_shadows(image)
+        for i in (12, 20):
+            np.testing.assert_array_equal(corrected[i, i], image[i, i])
+
+    def test_flat_black_or_bright_passthrough(self):
+        from roadwatch import lift_shadows, np
+        for level in (0, 40, 150, 255):
+            image = np.full((40, 50, 3), level, np.uint8)
+            result, gain = lift_shadows(image)
+            self.assertIs(result, image)
+            self.assertEqual(gain, 1)

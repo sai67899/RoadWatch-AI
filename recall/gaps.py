@@ -32,7 +32,22 @@ def summaries(lines, clip):
                    f"({gap} frame gap), reacquired at frame {end}{evidence}")
 
 
-def compare(matches, lines):
+def continuity(frames, label, start, end):
+    """Inspect only the candidate's IDs across the gap and both neighbors."""
+    if start < 1 or any(n not in frames for n in range(start-1, end+2)):
+        return "unavailable"
+    ids = [[d["track"] for d in frames[n] if d["label"] == label]
+           for n in range(start-1, end+2)]
+    if any(len(group) > 1 for group in ids):
+        return "ambiguous (multiple detections)"
+    if any(not group for group in ids):
+        return "interrupted (missing detection)"
+    if any(group != ids[0] for group in ids):
+        return "interrupted (ID changed)"
+    return f"continuous candidate ID {ids[0][0]}"
+
+
+def compare(matches, lines, *, context=False):
     """Report same-class evidence in aligned frames, never infer identity."""
     frames = {}
     prefixes = {}
@@ -58,6 +73,8 @@ def compare(matches, lines):
             if expected != actual:
                 raise ValueError(f"Replay input mismatch through frame {end+1}")
             yield f"  decoded input matched through frame {end+1}"
+        if context:
+            yield f"  frames {start-1}..{end+1}: {continuity(frames, label, start, end)}"
         for n in range(start, end + 1):
             if n not in frames:
                 yield f"  frame {n}: unavailable"
@@ -73,10 +90,14 @@ def main():
     parser.add_argument("--clip", help="Stable, unique replay name")
     parser.add_argument("--query")
     parser.add_argument("--compare", type=Path, help="Aligned candidate events.jsonl")
+    parser.add_argument("--context", action="store_true",
+                        help="Check candidate track continuity through both sides of each gap")
     parser.add_argument("--db", default="~/.roadwatch-recall")
     args = parser.parse_args()
     if not (args.index or args.query) or (args.index and not args.clip):
         parser.error("Use --index FILE with --clip NAME, or --query TEXT")
+    if args.context and not args.compare:
+        parser.error("--context requires --compare")
     if args.compare and not (args.clip and args.query):
         parser.error("--compare needs --query and the historical --clip")
     if args.clip and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", args.clip):
@@ -93,7 +114,7 @@ def main():
                 print("Warning: historical input without fingerprint. Alignment unverified.")
             with args.compare.open(encoding="utf8") as stream:
                 try:
-                    matches = list(compare(matches, stream))
+                    matches = list(compare(matches, stream, context=args.context))
                 except ValueError as error:
                     parser.error(str(error))
         print("\n".join(matches) or "No matching gaps")
