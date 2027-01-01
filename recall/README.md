@@ -16,3 +16,16 @@ The example returns person track 1, missing at frame 30 and reacquired at 31. [R
 Use a unique clip name for each replay or parameter set. Only reacquired tracks yield summaries. No boxes or images are indexed. Repeating the same import skips identical summaries within the first 10,000 records. Use a fresh --db directory to isolate an experiment. Run one command at a time.
 
 Mem0 stores plain text and Qdrant vectors under ~/.roadwatch-recall by default. This small offline demo uses hashed word features and disables LLM extraction. Use exact labels like person. Synonyms may be missed. Optional spaCy and BM25 warnings are expected. No API key is needed.
+
+## Compare a past gap with a new replay
+
+Follow the [matched replay commands and frame evidence](../BLUR.md). The example IDs below refer to the [Intel source clip](https://github.com/intel-iot-devkit/sample-videos/blob/master/person-bicycle-car-detection.mp4) starting at frame zero.
+
+| Historical clip ID | Recorded evidence | Candidate |
+|---|---|---|
+| example | [Person missing at 30, back at 31](../example/events.jsonl#L30-L32) | [Mirror restores 30](../MIRROR.md) |
+| blur | [Simulated blur, missing 30–31, back at 32](../BLUR.md) | [Person crops restore 31](../media/blur-after.jpg) |
+
+Previously a bicycle query matched a person solely through shared words and numbers. Search now scans up to 10,000 local Mem0 summaries for all query words. Numeric terms must fall inside the missing interval. Track numbers and return frames do not count. Use `--clip` for an exact historical ID. Both regular and motion-based reacquisitions are indexed. Keep IDs anonymous and use letters, digits, hyphens or underscores.
+
+With `--compare FILE`, supply the historical clip ID and a candidate log from the same source with identical frame numbering. The tool cannot verify alignment. It lists same-class tracks and scores, distinguishing absent detections from unavailable frames. Track IDs can differ across runs. No new log or database is committed. Recall never feeds the tracker.

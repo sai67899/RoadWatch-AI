@@ -56,9 +56,30 @@ class Store:
                 count += 1
         return count
 
-    def search(self, query):
-        if not tokens(query):
+    def search(self, query, clip=None):
+        terms = tokens(query)
+        if not terms:
             return []
-        rows = self.db.search(query, filters=self.filters, top_k=10)["results"]
-        return [row["memory"] for row in rows
-                if tokens(query) & tokens(row["memory"])][:3]
+        # Filter the bounded local collection before limiting results. A
+        # shared keyword or a hash collision is not evidence of a match.
+        rows = self.db.get_all(filters=self.filters, limit=10000)["results"]
+        matches = []
+        for row in rows:
+            text = row["memory"]
+            name, sep, details = text.partition(" | ")
+            if not sep or (clip is not None and name != clip):
+                continue
+            match = re.fullmatch(
+                r"([a-z]+) track [0-9]+ missing frames ([0-9]+) through ([0-9]+) "
+                r"\([0-9]+ frame gap\), reacquired at frame [0-9]+", details)
+            if not match:
+                continue
+            label, start, end = match.groups()
+            if any(t in {"person", "bicycle", "car", "truck", "bus", "motorcycle"}
+                   and t != label for t in terms):
+                continue
+            if any(t.isdigit() and not int(start) <= int(t) <= int(end) for t in terms):
+                continue
+            if {t for t in terms if not t.isdigit()} <= tokens(text):
+                matches.append(text)
+        return sorted(matches)

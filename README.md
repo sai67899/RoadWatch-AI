@@ -10,6 +10,8 @@ The preview combines two excerpts from the Intel IoT DevKit video credited below
 
 [Search past tracking gaps with Mem0](recall/README.md) using the included event log. This optional offline tool runs after tracking.
 
+[January 4 release checklist](RELEASE.md) · [Replay and compare a pedestrian gap](BLUR.md)
+
 ## Where perception can fail
 - [Why a weak bicycle box blocked a second look](WEAK_TILE.md). See the first frame of a real clip with tracking enabled.
 - [Five frames before the first bicycle box](TILE.md). Compare overlapping crops with a full-frame mirror retry on real footage.

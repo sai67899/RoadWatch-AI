@@ -812,3 +812,25 @@ class BicycleTileTests(unittest.TestCase):
         self.assertEqual(tile_bicycle(detector, image, weak, .35, tracker=tracker, frame=2),
                          ([], True))
         self.assertEqual(detector.detect.call_count, 2)
+
+
+class PersonTileTests(unittest.TestCase):
+    def test_person_retry_remaps_box_and_preserves_bicycle(self):
+        from unittest.mock import Mock
+        from roadwatch import tile_missing, np
+        detector = Mock()
+        bike = ("bicycle", .8, [4, 2, 56, 42])
+        detector.detect.side_effect = [[bike], [("person", .48, [10, 5, 33, 40])]]
+        image = np.zeros((50, 100, 3), np.uint8)
+        rows, tried = tile_missing(detector, image, [bike], .35, target="person")
+        self.assertTrue(tried)
+        self.assertEqual(rows, [bike, ("person", .48, [50, 5, 73, 40])])
+
+    def test_person_continuation_skips_crops(self):
+        from roadwatch import tile_missing, np
+        tracker = Tracker()
+        tracker.update(0, [person])
+        weak = [("person", .18, person[2])]
+        image = np.zeros((50, 100, 3), np.uint8)
+        self.assertEqual(tile_missing(None, image, weak, .35, target="person",
+                                      tracker=tracker, frame=1), (weak, False))

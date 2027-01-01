@@ -132,22 +132,22 @@ def retry_missing(detector, image, detections, labels, *, tracker=None, frame=0,
     return sorted(combined, key=lambda d: -d[1]), missing
 
 
-def tile_bicycle(detector, image, detections, threshold, *, tracker=None, frame=0):
-    """Retry when no bicycle can start or continue a track on two overlapping landscape crops."""
+def tile_missing(detector, image, detections, threshold, *, target, tracker=None, frame=0):
+    """Retry when no target can start or continue a track on two overlapping landscape crops."""
     h, w = image.shape[:2]
     span = (3*w + 4)//5
     if w <= h or span >= w:
         return detections, False
-    if any(label == "bicycle" and (score >= threshold or tracker is None
+    if any(label == target and (score >= threshold or tracker is None
                                    or tracker.can_continue(frame, label, box))
            for label, score, box in detections):
         return detections, False
     # A rejected weak box must neither duplicate a crop nor count as a hit.
-    detections = [d for d in detections if d[0] != "bicycle"]
+    detections = [d for d in detections if d[0] != target]
     candidates = []
     for left in (0, w-span):
         for label, score, box in detector.detect(image[:, left:left+span]):
-            if label != "bicycle" or score < threshold:
+            if label != target or score < threshold:
                 continue
             x1, y1, x2, y2 = box
             # Reject cuts at internal seams but retain the real frame edges.
@@ -159,6 +159,11 @@ def tile_bicycle(detector, image, detections, threshold, *, tracker=None, frame=
         if all(iou(proposal[2], other[2]) <= .45 for other in kept):
             kept.append(proposal)
     return sorted([*detections, *kept], key=lambda d: -d[1]), True
+
+
+def tile_bicycle(detector, image, detections, threshold, *, tracker=None, frame=0):
+    return tile_missing(detector, image, detections, threshold, target="bicycle",
+                        tracker=tracker, frame=frame)
 
 
 def retry_person(detector, image, detections, **kwargs):
@@ -483,6 +488,8 @@ def main():
                         help="Apply bounded gain to dark detector inputs only")
     parser.add_argument("--resolve-vehicles", action="store_true",
                         help="Resolve near-identical car and truck boxes before tracking")
+    parser.add_argument("--tile-person", action="store_true",
+                        help="Retry on two landscape crops if no person can start or continue a track")
     parser.add_argument("--tile-bicycle", action="store_true",
                         help="Retry on two landscape crops if no bicycle can start or continue a track")
     parser.add_argument("--mirror-bicycle", action="store_true",
@@ -545,7 +552,8 @@ def main():
     monitor = RepeatMonitor(args.repeat_ignore, tolerant=args.tolerant_repeat, cycle=args.repeat_cycle)
     bright_frames = partial_frames = black_frames = white_frames = 0
     continued = retries = suppressed = 0
-    tile_retries = tile_hits = 0
+    tile_counts = {label: [0, 0] for label, enabled in
+                   (("person", args.tile_person), ("bicycle", args.tile_bicycle)) if enabled}
     mirror_counts = {label: 0 for label, enabled in
                      (("person", args.mirror_person), ("bicycle", args.mirror_bicycle))
                      if enabled}
@@ -577,13 +585,14 @@ def main():
                 quality["mirror_retry"] = bool(missing)
                 quality["mirror_classes"] = sorted(missing)
                 retries += int(bool(missing))
-            if args.tile_bicycle:
-                detections, tiled = tile_bicycle(
-                    detector, image, detections, args.threshold, tracker=tracker, frame=n)
-                quality["bicycle_tile_retry"] = tiled
-                tile_retries += int(tiled)
+            for target, stats in tile_counts.items():
+                detections, tiled = tile_missing(
+                    detector, image, detections, args.threshold, target=target,
+                    tracker=tracker, frame=n)
+                quality[f"{target}_tile_retry"] = tiled
                 if tiled:
-                    tile_hits += int(any(d[0] == "bicycle" for d in detections))
+                    stats[0] += 1
+                    stats[1] += int(any(d[0] == target for d in detections))
             if args.resolve_vehicles:
                 detections, conflicts = tracker.resolve_vehicle_pairs(n, detections, args.threshold)
                 quality["suppressed_vehicles"] = conflicts
@@ -591,8 +600,8 @@ def main():
             rows = tracker.update(n, detections, args.threshold if args.continue_at else 0.)
             if mirror_counts:
                 for label in missing:
-                    if label == "bicycle" and quality.get("bicycle_tile_retry"):
-                        continue  # A later crop pass supplied any bicycle here.
+                    if quality.get(f"{label}_tile_retry"):
+                        continue  # A later crop pass supplied any match here.
                     mirror_counts[label] += int(any(row["label"] == label for row in rows))
             ms = round((time.perf_counter()-start)*1000, 2)
             timings.append(ms)
@@ -641,8 +650,9 @@ def main():
     summary = dict(whiteout_frames=white_frames, near_black_frames=black_frames, stale_suspected_frames=monitor.flagged, frames=len(timings), threshold=args.threshold, tracks=tracker.count,
                    detections_by_class=counts, reacquisitions=gaps,
                    p95_detection_tracking_ms=round(float(np.percentile(timings,95)),2))
-    if args.tile_bicycle:
-        summary.update(bicycle_tile_retries=tile_retries, bicycle_tile_hits=tile_hits)
+    for target, (attempts, hits) in tile_counts.items():
+        summary[f"{target}_tile_retries"] = attempts
+        summary[f"{target}_tile_hits"] = hits
     if args.resolve_vehicles:
         summary["suppressed_vehicle_boxes"] = suppressed
     if args.dark_regions:

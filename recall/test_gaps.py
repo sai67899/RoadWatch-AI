@@ -16,3 +16,52 @@ class GapTest(unittest.TestCase):
     def test_bad_gap(self):
         with self.assertRaises(ValueError):
             list(summaries(['{"frame":1,"detections":[{"event":"reacquired","gap_frames":2}]}'], "demo"))
+
+    def test_compare_distinguishes_absence_from_missing_log(self):
+        from gaps import compare
+        gap = "demo | person track 1 missing frames 30 through 31 (2 frame gap), reacquired at frame 32"
+        row = json.dumps({"frame": 30, "detections": [{"label": "car"}]})
+        self.assertEqual(list(compare([gap], [row])),
+                         [gap, "  frame 30: person absent", "  frame 31: unavailable"])
+        with self.assertRaises(ValueError):
+            list(compare([gap], [row, row]))
+
+    def test_motion_recovery_is_indexed(self):
+        row = {"frame": 8, "detections": [{"event": "motion_reacquired", "track": 3,
+                                          "label": "person", "gap_frames": 1}]}
+        self.assertIn("missing frames 7 through 7", next(summaries([json.dumps(row)], "motion")))
+
+    def test_persistent_exact_retrieval(self):
+        import subprocess
+        import sys
+        import tempfile
+        from pathlib import Path
+        from store import Store
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(__file__).resolve().parents[1]
+            command = [sys.executable, "recall/gaps.py", "--db", tmp, "--clip", "example",
+                       "--index", "example/events.jsonl"]
+            for count in (1, 0):
+                output = subprocess.check_output(command, cwd=root, text=True)
+                self.assertIn(f"Added {count} new gaps", output)
+            store = Store(tmp, "roadwatch")
+            self.assertEqual(len(store.search("person missing 30", "example")), 1)
+            for query in ("bicycle missing 30", "person missing 31", "person missing 1"):
+                self.assertFalse(store.search(query))
+            self.assertFalse(store.search("person missing 30", "other"))
+            gap = "blur | person track 2 missing frames 29 through 31 (3 frame gap), reacquired at frame 32"
+            self.assertEqual(store.add([gap, gap]), 1)
+            self.assertEqual(store.search("person missing 30", "blur"), [gap])
+
+    def test_reject_free_text_in_indexed_fields(self):
+        for label, track in [("unexpected", 1), ("person", "free text")]:
+            row = {"frame": 4, "detections": [{"event": "reacquired", "track": track,
+                                               "label": label, "gap_frames": 1}]}
+            with self.assertRaises(ValueError):
+                list(summaries([json.dumps(row)], "demo"))
+
+    def test_compare_reports_new_track_without_assuming_identity(self):
+        from gaps import compare
+        gap = "demo | person track 1 missing frames 30 through 30 (1 frame gap), reacquired at frame 31"
+        row = json.dumps({"frame": 30, "detections": [{"label": "person", "track": 8, "score": .48}]})
+        self.assertEqual(list(compare([gap], [row])), [gap, "  frame 30: person track 8 score 0.480"])
