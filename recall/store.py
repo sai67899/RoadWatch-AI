@@ -71,13 +71,15 @@ class Store:
                 continue
             match = re.fullmatch(
                 r"([a-z]+) track [0-9]+ missing frames ([0-9]+) through ([0-9]+) "
-                r"\([0-9]+ frame gap\), reacquired at frame [0-9]+"
-                r"(?: \| skipped repeats ([0-9]+(?:,[0-9]+)*))?(?: \| prefix [0-9a-f]{64})?", details)
+                r"\([0-9]+ frame gap\), (reacquired|unlinked) at frame [0-9]+"
+                r"(?: \| skipped repeats (all|[0-9]+(?:,[0-9]+)*))?(?: \| prefix [0-9a-f]{64})?", details)
             if not match:
                 continue
-            label, start, end, skipped = match.groups()
+            label, start, end, outcome, skipped = match.groups()
+            if (terms & {"unlinked", "reacquired"}) - {outcome}:
+                continue
             if terms & {"skipped", "repeats"}:
-                if not skipped or any(t.isdigit() and t not in skipped.split(",") for t in terms):
+                if not skipped or (skipped != "all" and any(t.isdigit() and t not in skipped.split(",") for t in terms)):
                     continue
             if any(t in {"person", "bicycle", "car", "truck", "bus", "motorcycle"}
                    and t != label for t in terms):

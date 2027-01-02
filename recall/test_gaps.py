@@ -144,3 +144,25 @@ class GapTest(unittest.TestCase):
         self.assertEqual(store.search("person skipped 30"), [gap])
         self.assertFalse(store.search("person skipped 31"))
         self.assertEqual(store.search("person missing 31"), [gap])
+
+    def test_unlinked_history_filters(self):
+        from store import Store
+        from unittest.mock import Mock
+        row = {"frame": 35, "resumed_after_skips": 5, "detections": [],
+               "unlinked_tracks": [{"label": "person", "track": 1}]}
+        gap, = summaries([json.dumps(row)], "long")
+        self.assertIn("missing frames 30 through 34 (5 frame gap), unlinked at frame 35", gap)
+        store = Store.__new__(Store)
+        store.filters = {}
+        store.db = Mock()
+        store.db.get_all.return_value = {"results": [{"memory": gap}]}
+        for n in range(30, 35):
+            self.assertEqual(store.search(f"person unlinked skipped {n}"), [gap])
+        for query in ("person skipped 29", "person skipped 35", "person reacquired 31"):
+            self.assertFalse(store.search(query))
+
+    def test_invalid_unlinked_id(self):
+        row = {"frame": 35, "resumed_after_skips": 5, "detections": [],
+               "unlinked_tracks": [{"label": "person", "track": "unknown"}]}
+        with self.assertRaises(ValueError):
+            list(summaries([json.dumps(row)], "long"))

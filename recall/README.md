@@ -13,7 +13,7 @@ python -m unittest discover -s recall
 
 The example returns person track 1, missing at frame 30 and reacquired at 31. [Review the frame comparison](../MIRROR.md). A gap alone cannot establish why a detection disappeared.
 
-Use a unique clip name for each replay or parameter set. Only reacquired tracks yield summaries. No boxes or images are indexed. Repeating the same import skips identical summaries within the first 10,000 records. Use a fresh --db directory to isolate an experiment. Run one command at a time.
+Use a unique clip name for each replay or parameter set. Summaries cover reacquisitions and IDs missing on resumption after exact skips. No boxes or images are indexed. Repeating the same import skips identical summaries within the first 10,000 records. Use a fresh --db directory to isolate an experiment. Run one command at a time.
 
 Mem0 stores plain text and Qdrant vectors under ~/.roadwatch-recall by default. This small offline demo uses hashed word features and disables LLM extraction. Use exact labels like person. Synonyms may be missed. Optional spaCy and BM25 warnings are expected. No API key is needed.
 
@@ -42,6 +42,6 @@ Add `--context` to `--compare` for a [matched shadow example with source frames]
 
 ### Which gaps contained repeated images?
 
-Use [held, source frames 30–32](../HELD.md) to reproduce a skipped observation search. With `--skip-exact-repeats`, reacquisition summaries list the skipped frame numbers inside each gap. Query `person skipped 31` to require frame 31 itself to have been skipped. Use `person missing 31` for any gap including that frame. Only gaps ending in reacquisition are indexed. A long freeze can expire the track and leave no gap summary.
+Use [held, source frames 30–32](../HELD.md) to reproduce a skipped observation search. With `--skip-exact-repeats`, reacquisition summaries list the skipped frame numbers inside each gap. Query `person skipped 31` to require frame 31 itself to have been skipped. Use `person missing 31` for any gap including that frame. Use `person unlinked 31` to find a prior ID missing when observations resume, or `person reacquired 31` for returning IDs. [Compare two holds across restarts](../LONG_HOLD.md). Older logs lack unlinked events.
 
 When a comparison window includes a repeat or a stale warning, `--context` reports that fresh continuity is unverified even if the ID stays constant. A skipped observation is distinct from an empty detector result. Old logs without repeat fields cannot support this check.

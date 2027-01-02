@@ -493,6 +493,29 @@ class Tracker:
         return rows
 
 
+class RepeatRecovery:
+    """Record IDs that fail to link on the first fresh frame after skips."""
+    def __init__(self):
+        self.last = {}
+        self.skips = 0
+        self.unlinked = 0
+
+    def observe(self, skipped, rows):
+        if skipped:
+            self.skips += 1
+            return {}
+        current = {row["track"]: row["label"] for row in rows}
+        event = {}
+        if self.skips:
+            lost = [{"track": key, "label": label} for key, label in self.last.items()
+                    if current.get(key) != label]
+            self.unlinked += len(lost)
+            event = {"resumed_after_skips": self.skips, "unlinked_tracks": lost}
+            self.skips = 0
+        self.last = current
+        return event
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("video", nargs="?")
@@ -581,6 +604,7 @@ def main():
     timings, counts, gaps = [], {}, 0
     monitor = RepeatMonitor(args.repeat_ignore, tolerant=args.tolerant_repeat, cycle=args.repeat_cycle)
     bright_frames = partial_frames = black_frames = white_frames = 0
+    recovery = RepeatRecovery()
     continued = retries = suppressed = skipped = 0
     tile_counts = {label: [0, 0] for label, enabled in
                    (("person", args.tile_person), ("bicycle", args.tile_bicycle)) if enabled}
@@ -645,6 +669,8 @@ def main():
                 quality["suppressed_vehicles"] = conflicts
                 suppressed += len(conflicts)
             rows = tracker.update(n, detections, args.threshold if args.continue_at else 0.)
+            if args.skip_exact_repeats:
+                quality.update(recovery.observe(skip, rows))
             if mirror_counts:
                 for label in missing:
                     if quality.get(f"{label}_tile_retry"):
@@ -688,6 +714,9 @@ def main():
                 warning = "TWO-FRAME LOOP"
             elif quality["stale_suspected"]:
                 warning = "NEAR REPEAT" if args.tolerant_repeat else "REPEATED IMAGE"
+            if not warning and quality.get("unlinked_tracks"):
+                warning = (f"RESUMED AFTER {quality['resumed_after_skips']} SKIPS"
+                           f" / {len(quality['unlinked_tracks'])} UNLINKED")
             if warning:
                 cv.rectangle(canvas, (0, 0), (w-1, 53), (30, 42, 150), -1)
                 cv.putText(canvas, f"{warning}   /   FRAME {n}", (12, 34),
@@ -704,6 +733,7 @@ def main():
         summary[f"{target}_tile_hits"] = hits
     if args.skip_exact_repeats:
         summary["skipped_repeat_frames"] = skipped
+        summary["unlinked_after_repeats"] = recovery.unlinked
     if args.lift_shadows:
         summary["lift_shadows"] = True
     if args.resolve_vehicles:

@@ -1,4 +1,4 @@
-"""Index RoadWatch reacquisition events after a replay."""
+"""Index RoadWatch tracking gap events after a replay."""
 import argparse
 from collections import deque
 import json
@@ -17,11 +17,13 @@ def summaries(lines, clip):
         row = json.loads(line)
         if row.get("observation_skipped"):
             skipped.append(int(row["frame"]))
-        for detection in row["detections"]:
-            if detection.get("event") not in ("reacquired", "motion_reacquired"):
-                continue
+        linked = [d for d in row["detections"]
+                  if d.get("event") in ("reacquired", "motion_reacquired")]
+        events = [(d, False) for d in linked]
+        events.extend((d, True) for d in row.get("unlinked_tracks", []))
+        for detection, unlinked in events:
             end = int(row["frame"])
-            gap = int(detection["gap_frames"])
+            gap = int(row["resumed_after_skips"] if unlinked else detection["gap_frames"])
             if not 0 < gap <= end:
                 raise ValueError(f"Invalid gap at frame {end}")
             if detection["label"] not in {"person", "bicycle", "car", "truck", "bus", "motorcycle"}:
@@ -32,12 +34,17 @@ def summaries(lines, clip):
             if prefix is not None and not re.fullmatch(r"[0-9a-f]{64}", prefix):
                 raise ValueError("Invalid decoded input fingerprint")
             evidence = f" | prefix {prefix}" if prefix else ""
-            held = [str(n) for n in skipped if end-gap <= n < end]
-            if held:
-                evidence = " | skipped repeats " + ",".join(held) + evidence
+            outcome = "reacquired"
+            if unlinked:
+                outcome = "unlinked"
+                evidence = " | skipped repeats all" + evidence
+            else:
+                held = [str(n) for n in skipped if end-gap <= n < end]
+                if held:
+                    evidence = " | skipped repeats " + ",".join(held) + evidence
             yield (f"{clip} | {detection['label']} track {detection['track']} "
                    f"missing frames {end-gap} through {end-1} "
-                   f"({gap} frame gap), reacquired at frame {end}{evidence}")
+                   f"({gap} frame gap), {outcome} at frame {end}{evidence}")
 
 
 def continuity(frames, label, start, end):

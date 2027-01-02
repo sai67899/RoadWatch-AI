@@ -21,6 +21,6 @@ Work in progress as of January 1, 2027. No vehicle deployment or real-time valid
 - [x] Jan 1 · [Mixed exposure and partial entry](SHADOW.md). First report 17 → 15. Frame 14 still missed. Passed 96 tracker, 12 lab and 11 recall tests. Demo decoded without errors.
 - [x] Jan 1 · Compared shadow and blur separately with Mem0 context. Cross-clip mismatch rejected, duplicate import added zero records.
 - [x] Jan 1 · [Held pedestrian](HELD.md). Three repeated observations skipped, zero skips on 36 original frames. Mem0 recovered the skipped interval after restart and rejected mismatched footage. Passed 98 tracker, 12 lab and 14 recall tests. Demo decoded.
-- [ ] Jan 2 · Repeat indexing and comparison on additional aligned clips. Check mismatched inputs and false matches.
+- [x] Jan 2 · Checked early on Jan 1. [Two simulated holds](LONG_HOLD.md) retrieved after restart, zero duplicate inserts, wrong frame, class and replay rejected. Passed 100 tracker, 12 lab and 16 recall tests. Demo decoded. Independent camera scenes remain open.
 - [ ] Jan 3 · Rebuild clean environments, rerun documented commands and suites, review all links and media.
 - [ ] Jan 4 · Verify from 8 AM, target tested main revision by 6 PM, recheck at 10 PM. Report outstanding limits.

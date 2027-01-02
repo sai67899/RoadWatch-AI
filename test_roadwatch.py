@@ -931,3 +931,27 @@ class SkipRepeatTests(unittest.TestCase):
                     patch("sys.stderr"), self.assertRaises(SystemExit) as error:
                 main()
             self.assertEqual(error.exception.code, 2)
+
+
+class RepeatRecoveryTests(unittest.TestCase):
+    def replay(self, before, count, after):
+        from roadwatch import RepeatRecovery
+        recovery = RepeatRecovery()
+        self.assertEqual(recovery.observe(False, before), {})
+        for _ in range(count):
+            self.assertEqual(recovery.observe(True, []), {})
+        event = recovery.observe(False, after)
+        self.assertEqual(recovery.observe(False, after), {})
+        self.assertEqual(recovery.unlinked, len(event["unlinked_tracks"]))
+        return event
+
+    def test_only_missing_id_reported_once(self):
+        person = {"track": 1, "label": "person"}
+        bike = {"track": 2, "label": "bicycle"}
+        event = self.replay([person, bike], 5, [bike, dict(person, track=3)])
+        self.assertEqual(event, {"resumed_after_skips": 5, "unlinked_tracks": [person]})
+
+    def test_short_return_and_empty_scene(self):
+        rows = [{"track": 1, "label": "person"}]
+        self.assertEqual(self.replay(rows, 3, rows)["unlinked_tracks"], [])
+        self.assertEqual(self.replay([], 5, rows)["unlinked_tracks"], [])
