@@ -45,3 +45,7 @@ Add `--context` to `--compare` for a [matched shadow example with source frames]
 Use [held, source frames 30–32](../HELD.md) to reproduce a skipped observation search. With `--skip-exact-repeats`, reacquisition summaries list the skipped frame numbers inside each gap. Query `person skipped 31` to require frame 31 itself to have been skipped. Use `person missing 31` for any gap including that frame. Use `person unlinked 31` to find a prior ID missing when observations resume, or `person reacquired 31` for returning IDs. [Compare two holds across restarts](../LONG_HOLD.md). Older logs lack unlinked events.
 
 When a comparison window includes a repeat or a stale warning, `--context` reports that fresh continuity is unverified even if the ID stays constant. A skipped observation is distinct from an empty detector result. Old logs without repeat fields cannot support this check.
+
+## Review a visible track when only the clock changes
+
+[Replay the frame 30 example](../CLOCK_HOLD.md). Use exact `--repeat-ignore X Y W H` with `--fingerprint` in the tracker. Add `--include-overlay` when indexing to store one review record per detection on frames where only the rectangle changed. Query `person overlay 30` to retrieve that frame. These records require the word `overlay` and stay out of ordinary gap searches. Use a separate database for long clips to stay within the 10,000-record search limit.

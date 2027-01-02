@@ -955,3 +955,31 @@ class RepeatRecoveryTests(unittest.TestCase):
         rows = [{"track": 1, "label": "person"}]
         self.assertEqual(self.replay(rows, 3, rows)["unlinked_tracks"], [])
         self.assertEqual(self.replay([], 5, rows)["unlinked_tracks"], [])
+
+
+class OverlayChangeTests(unittest.TestCase):
+    def test_first_tick_reset_and_static_control(self):
+        from roadwatch import RepeatMonitor, np
+        monitor = RepeatMonitor((0, 0, 2, 1))
+        frame = np.zeros((4, 6, 3), np.uint8)
+        for tick, scene, expected in [(0, 0, False), (1, 0, True), (1, 0, False),
+                                      (2, 1, False), (3, 1, True)]:
+            frame[0, 0] = tick
+            frame[0, 2] = scene
+            self.assertEqual(monitor.observe(frame)["overlay_only_change"], expected)
+        self.assertEqual(monitor.overlay_changes, 2)
+
+    def test_tolerant_comparison_cannot_claim_exact_change(self):
+        from roadwatch import RepeatMonitor, np
+        monitor = RepeatMonitor((0, 0, 1, 1), tolerant=True)
+        for v in (0, 1):
+            self.assertNotIn("overlay_only_change", monitor.observe(np.full((3, 3, 3), v, np.uint8)))
+
+    def test_perfectly_static_scene_with_ticks_is_ambiguous(self):
+        from roadwatch import RepeatMonitor, np
+        monitor = RepeatMonitor((0, 0, 1, 1))
+        for i in range(6):
+            frame = np.zeros((16, 16, 3), np.uint8)
+            frame[0, 0] = i
+            monitor.observe(frame)
+        self.assertEqual(monitor.overlay_changes, 5)

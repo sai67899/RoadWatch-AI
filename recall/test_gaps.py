@@ -166,3 +166,33 @@ class GapTest(unittest.TestCase):
                "unlinked_tracks": [{"label": "person", "track": "unknown"}]}
         with self.assertRaises(ValueError):
             list(summaries([json.dumps(row)], "long"))
+
+    def test_overlay_review_is_separate_from_missing(self):
+        from gaps import compare
+        from store import Store
+        from unittest.mock import Mock
+        row = {"frame": 30, "input_prefix_sha256": "a"*64, "overlay_only_change": True,
+               "detections": [{"track": 1, "label": "person", "score": .85}]}
+        lines = [json.dumps(row)]
+        self.assertFalse(list(summaries(lines, "tick")))
+        event, = summaries(lines, "tick", include_overlay=True)
+        store = Store.__new__(Store)
+        store.filters = {}
+        store.db = Mock()
+        store.db.get_all.return_value = {"results": [{"memory": event}]}
+        self.assertEqual(store.search("person overlay 30", "tick"), [event])
+        for query in ("person overlay 1", "person missing 30", "car overlay 30", "person"):
+            self.assertFalse(store.search(query))
+        self.assertFalse(store.search("overlay 30", "other"))
+        self.assertIn("only overlay changed", list(compare([event], lines))[-1])
+        row.pop("overlay_only_change")
+        self.assertIn("fresh continuity unverified", list(compare(
+            [event], [json.dumps(row)], context=True))[2])
+        row["input_prefix_sha256"] = "b"*64
+        with self.assertRaisesRegex(ValueError, "mismatch through frame 30"):
+            list(compare([event], [json.dumps(row)]))
+
+    def test_overlay_requires_fingerprint(self):
+        row = {"frame": 30, "overlay_only_change": True, "detections": []}
+        with self.assertRaisesRegex(ValueError, "fingerprint"):
+            list(summaries([json.dumps(row)], "tick", include_overlay=True))

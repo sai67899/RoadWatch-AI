@@ -5,6 +5,7 @@ import zlib
 from pathlib import Path
 
 DIM = 2048
+LABELS = {"person", "bicycle", "car", "truck", "bus", "motorcycle"}
 
 
 def tokens(text):
@@ -69,6 +70,14 @@ class Store:
             name, sep, details = text.partition(" | ")
             if not sep or (clip is not None and name != clip):
                 continue
+            if "overlay" in terms:
+                event = re.fullmatch(
+                    r"([a-z]+) track [0-9]+ overlay change only at frame ([0-9]+) "
+                    r"\| prefix [0-9a-f]{64}", details)
+                if event and terms <= {"overlay", "change", "only", "at", "frame",
+                                       event[1], event[2]}:
+                    matches.append(text)
+                continue
             match = re.fullmatch(
                 r"([a-z]+) track [0-9]+ missing frames ([0-9]+) through ([0-9]+) "
                 r"\([0-9]+ frame gap\), (reacquired|unlinked) at frame [0-9]+"
@@ -81,7 +90,7 @@ class Store:
             if terms & {"skipped", "repeats"}:
                 if not skipped or (skipped != "all" and any(t.isdigit() and t not in skipped.split(",") for t in terms)):
                     continue
-            if any(t in {"person", "bicycle", "car", "truck", "bus", "motorcycle"}
+            if any(t in LABELS
                    and t != label for t in terms):
                 continue
             if any(t.isdigit() and not int(start) <= int(t) <= int(end) for t in terms):

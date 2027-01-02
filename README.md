@@ -13,6 +13,7 @@ The preview combines two excerpts from the Intel IoT DevKit video credited below
 [January 4 release checklist](RELEASE.md) · [Replay and compare a pedestrian gap](BLUR.md)
 
 ## Where perception can fail
+- [Only the clock changes above a frozen walker](CLOCK_HOLD.md). Inspect the first repeated box at frame 30 and retrieve it separately from missing detections.
 - [A walker returns with a different ID](LONG_HOLD.md). See frame 35 and compare two simulated camera freezes with local Mem0.
 - [A frozen walker looks like a fresh track](HELD.md). Compare repeated observations and inspect the skipped frames in local Mem0.
 - [A bright background hides a walker in shadow](SHADOW.md). Compare local and global brightness correction, then check ID continuity in Mem0.

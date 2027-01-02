@@ -5,10 +5,10 @@ import json
 import re
 from pathlib import Path
 
-from store import Store
+from store import Store, LABELS
 
 
-def summaries(lines, clip):
+def summaries(lines, clip, *, include_overlay=False):
     # Tracker IDs can return after at most three missed frames.
     skipped = deque(maxlen=3)
     for line in lines:
@@ -17,6 +17,16 @@ def summaries(lines, clip):
         row = json.loads(line)
         if row.get("observation_skipped"):
             skipped.append(int(row["frame"]))
+        if include_overlay and row.get("overlay_only_change"):
+            n = row["frame"]
+            prefix = row.get("input_prefix_sha256")
+            if type(n) is not int or n < 1 or not re.fullmatch(r"[0-9a-f]{64}", prefix or ""):
+                raise ValueError("Overlay review needs a positive frame and --fingerprint")
+            for d in row["detections"]:
+                if d["label"] not in LABELS or type(d["track"]) is not int or d["track"] < 1:
+                    raise ValueError("Invalid overlay detection")
+                yield (f"{clip} | {d['label']} track {d['track']} overlay change only "
+                       f"at frame {n} | prefix {prefix}")
         linked = [d for d in row["detections"]
                   if d.get("event") in ("reacquired", "motion_reacquired")]
         events = [(d, False) for d in linked]
@@ -26,7 +36,7 @@ def summaries(lines, clip):
             gap = int(row["resumed_after_skips"] if unlinked else detection["gap_frames"])
             if not 0 < gap <= end:
                 raise ValueError(f"Invalid gap at frame {end}")
-            if detection["label"] not in {"person", "bicycle", "car", "truck", "bus", "motorcycle"}:
+            if detection["label"] not in LABELS:
                 raise ValueError("Unexpected road-user label")
             if type(detection["track"]) is not int or detection["track"] < 1:
                 raise ValueError("Expected a positive numeric track ID")
@@ -75,7 +85,9 @@ def compare(matches, lines, *, context=False):
         if n in frames:
             raise ValueError(f"Duplicate replay frame {n}")
         frames[n] = row["detections"]
-        if row.get("observation_skipped"):
+        if row.get("overlay_only_change"):
+            repeats[n] = "only overlay changed"
+        elif row.get("observation_skipped"):
             repeats[n] = "observation skipped (repeat)"
         elif row.get("repeat_count") or row.get("stale_suspected"):
             repeats[n] = "repeat suspected"
@@ -83,19 +95,24 @@ def compare(matches, lines, *, context=False):
     for summary in matches:
         details = summary.split(" | ", 1)[1]
         label = details.split()[0]
-        start, end = map(int, re.search(r"missing frames (\d+) through (\d+)", details).groups())
+        overlay = re.search(r"overlay change only at frame (\d+)", details)
+        if overlay:
+            start = end = int(overlay[1])
+        else:
+            start, end = map(int, re.search(r"missing frames (\d+) through (\d+)", details).groups())
         yield summary
         expected = details.partition(" | prefix ")[2]
         if expected:
-            actual = prefixes.get(end + 1)
+            through = end if overlay else end + 1
+            actual = prefixes.get(through)
             if not actual:
-                raise ValueError(f"Missing input fingerprint at return frame {end+1}")
+                raise ValueError(f"Missing input fingerprint at frame {through}")
             if expected != actual:
-                raise ValueError(f"Replay input mismatch through frame {end+1}")
-            yield f"  decoded input matched through frame {end+1}"
+                raise ValueError(f"Replay input mismatch through frame {through}")
+            yield f"  decoded input matched through frame {through}"
         if context:
             status = continuity(frames, label, start, end)
-            if any(n in repeats for n in range(start-1, end+2)):
+            if overlay or any(n in repeats for n in range(start-1, end+2)):
                 status = "fresh continuity unverified (repeat evidence)"
             yield f"  frames {start-1}..{end+1}: {status}"
         for n in range(start, end + 1):
@@ -113,6 +130,8 @@ def compare(matches, lines, *, context=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--include-overlay", action="store_true",
+                        help="Also index fingerprinted overlay-only detections for review")
     parser.add_argument("--index", type=Path)
     parser.add_argument("--clip", help="Stable, unique replay name")
     parser.add_argument("--query")
@@ -132,8 +151,9 @@ def main():
     store = Store(args.db, "roadwatch")
     if args.index:
         with args.index.open(encoding="utf8") as stream:
-            rows = list(summaries(stream, args.clip))
-        print(f"Added {store.add(rows)} new gaps")
+            rows = list(summaries(stream, args.clip, include_overlay=args.include_overlay))
+        kind = "records" if args.include_overlay else "gaps"
+        print(f"Added {store.add(rows)} new {kind}")
     if args.query:
         matches = store.search(args.query, clip=args.clip)
         if args.compare and matches:

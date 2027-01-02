@@ -265,11 +265,14 @@ class RepeatMonitor:
         self.tolerant = tolerant
         self.history = deque(maxlen=2) if cycle else None
         self.cycle_hits = 0
+        self.previous_overlay = None
+        self.overlay_changes = 0
         self.previous = None
         self.repeats = 0
         self.flagged = 0
 
     def observe(self, frame):
+        original = frame
         frame = exclude_overlay(frame, self.ignore)
         same = False
         if self.previous is not None and self.previous.shape == frame.shape:
@@ -293,6 +296,13 @@ class RepeatMonitor:
             suspect = suspect or cycle_suspected
         self.flagged += int(suspect)
         quality = dict(repeat_count=self.repeats, stale_suspected=suspect)
+        if self.ignore and not self.tolerant:
+            x, y, w, h = self.ignore
+            overlay = original[y:y+h, x:x+w]
+            changed = same and not np.array_equal(overlay, self.previous_overlay)
+            quality["overlay_only_change"] = changed
+            self.overlay_changes += int(changed)
+            self.previous_overlay = overlay.copy()
         if self.history is not None:
             quality["cycle_suspected"] = cycle_suspected
         return quality
@@ -712,6 +722,8 @@ def main():
                 warning = "DARK REGION"
             elif quality.get("cycle_suspected"):
                 warning = "TWO-FRAME LOOP"
+            elif quality.get("overlay_only_change"):
+                warning = "ONLY OVERLAY CHANGED - CHECK DATA"
             elif quality["stale_suspected"]:
                 warning = "NEAR REPEAT" if args.tolerant_repeat else "REPEATED IMAGE"
             if not warning and quality.get("unlinked_tracks"):
@@ -748,6 +760,8 @@ def main():
             summary[f"mirror_{label}_frames"] = count
     if args.motion_gap:
         summary["prefer_direct"] = args.prefer_direct
+    if args.repeat_ignore and not args.tolerant_repeat:
+        summary["overlay_only_frames"] = monitor.overlay_changes
     summary.update(repeat_cycle=args.repeat_cycle, tolerant_repeat=args.tolerant_repeat, sparse_blackout=args.sparse_blackout, robust_contrast=args.robust_contrast, stretch_contrast=args.stretch_contrast, blackout_ignore=args.blackout_ignore, normalize_dark=args.normalize_dark, lift_dark=args.lift_dark, repeat_ignore=args.repeat_ignore, motion_gap=args.motion_gap, limit_weak=args.limit_weak, continue_at=args.continue_at, continued_low=continued)
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     print(summary)
