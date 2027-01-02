@@ -983,3 +983,11 @@ class OverlayChangeTests(unittest.TestCase):
             frame[0, 0] = i
             monitor.observe(frame)
         self.assertEqual(monitor.overlay_changes, 5)
+
+
+class ReviewTitleTests(unittest.TestCase):
+    def test_only_tracker_approved_weak_events_marked(self):
+        from roadwatch import review_title
+        row = dict(label="person", track=1, score=.278, event="continued_low")
+        self.assertEqual(review_title(row), "WEAK person #1  28%")
+        self.assertEqual(review_title(dict(row, event="tracked")), "person #1  28%")

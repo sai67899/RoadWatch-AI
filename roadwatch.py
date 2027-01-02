@@ -526,6 +526,12 @@ class RepeatRecovery:
         return event
 
 
+def review_title(row):
+    """Make below-threshold continuations identifiable without color cues."""
+    prefix = "WEAK " if row["event"] == "continued_low" else ""
+    return f"{prefix}{row['label']} #{row['track']}  {row['score']:.0%}"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("video", nargs="?")
@@ -699,9 +705,10 @@ def main():
                 cv.rectangle(frame, (x,y), (r,b), color, 2)
                 if weak:
                     color = (255, 190, 255)
-                title = f"{label} #{row['track']}  {row['score']:.0%}"
-                left, top = max(0,min(x,w-175)), max(23,y)
-                cv.rectangle(frame,(left,top-23),(left+174,top),color,-1)
+                title = review_title(row)
+                width = max(175, cv.getTextSize(title, 0, .5, 1)[0][0] + 10)
+                left, top = max(0,min(x,w-width)), max(23,y)
+                cv.rectangle(frame,(left,top-23),(left+width-1,top),color,-1)
                 cv.putText(frame,title,(left+5,top-6),0,.5,(19,24,31),1,cv.LINE_AA)
             log.write(json.dumps(dict(frame=n,seconds=round(n/fps,3),latency_ms=ms,
                                       objects=len(rows),detections=rows, **quality))+"\n")

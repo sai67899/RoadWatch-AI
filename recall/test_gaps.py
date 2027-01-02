@@ -196,3 +196,27 @@ class GapTest(unittest.TestCase):
         row = {"frame": 30, "overlay_only_change": True, "detections": []}
         with self.assertRaisesRegex(ValueError, "fingerprint"):
             list(summaries([json.dumps(row)], "tick", include_overlay=True))
+
+    def test_context_distinguishes_weak_continuation_from_strong_retry(self):
+        from gaps import compare
+        gap = "demo | person track 7 missing frames 30 through 30 (1 frame gap), reacquired at frame 31"
+        person = dict(track=1, label="person", score=.46, event="tracked")
+        weak = dict(person, event="continued_low", score=.278)
+        def replay(middle):
+            rows = [json.dumps({"frame": n, "detections": [
+                middle if n == 30 else person, dict(weak, label="car", track=9)]})
+                for n in range(29, 32)]
+            return list(compare([gap], rows, context=True))
+        result = replay(weak)
+        self.assertIn("weak continuation at 30", result[1])
+        self.assertIn("score 0.278 (weak continuation)", result[2])
+        self.assertNotIn("weak", " ".join(replay(person)))
+        self.assertIn("ID changed", replay(dict(weak, track=2))[1])
+
+    def test_weak_neighbors_and_ambiguity(self):
+        from gaps import continuity
+        weak = dict(track=1, label="person", event="continued_low")
+        frames = {29: [weak], 30: [dict(weak, event="tracked")], 31: [weak]}
+        self.assertIn("weak continuation at 29, 31", continuity(frames, "person", 30, 30))
+        frames[30].append(dict(weak, track=2))
+        self.assertIn("ambiguous", continuity(frames, "person", 30, 30))

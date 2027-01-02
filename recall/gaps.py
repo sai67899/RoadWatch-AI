@@ -69,7 +69,13 @@ def continuity(frames, label, start, end):
         return "interrupted (missing detection)"
     if any(group != ids[0] for group in ids):
         return "interrupted (ID changed)"
-    return f"continuous candidate ID {ids[0][0]}"
+    weak = [str(n) for n in range(start-1, end+2)
+            if any(d["label"] == label and d.get("event") == "continued_low"
+                   for d in frames[n])]
+    status = f"continuous candidate ID {ids[0][0]}"
+    if weak:
+        status += " (weak continuation at " + ", ".join(weak) + ")"
+    return status
 
 
 def compare(matches, lines, *, context=False):
@@ -123,6 +129,7 @@ def compare(matches, lines, *, context=False):
                 yield f"  frame {n}: {repeats[n]}"
                 continue
             boxes = [f"track {d['track']} score {d['score']:.3f}"
+                     + (" (weak continuation)" if d.get("event") == "continued_low" else "")
                      for d in frames[n] if d["label"] == label]
             note = f" ({repeats[n]})" if n in repeats else ""
             yield f"  frame {n}: {label} " + (", ".join(boxes) or "absent") + note

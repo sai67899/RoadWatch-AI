@@ -38,6 +38,8 @@ This check assumes intact logs. It cannot verify later frames, individual timest
 
 ### Did one track span the gap?
 
+[Check a weak continuation against a mirror retry](../STRENGTH.md). The comparison names each `continued_low` frame backing a continuous candidate ID. Scores alone cannot tell which tracker rule accepted the match.
+
 Add `--context` to `--compare` for a [matched shadow example with source frames](../SHADOW.md). The report examines one frame before and after the historical gap as well as every frame inside. One detection of the requested class with the same candidate ID throughout is continuous. Missing detections or ID changes interrupt it, multiple detections make it ambiguous and missing log rows leave it unavailable. The same number across different runs does not establish identity. Even a continuous ID can switch people.
 
 ### Which gaps contained repeated images?
